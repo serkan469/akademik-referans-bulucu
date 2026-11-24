@@ -33,7 +33,7 @@ Kümelemeye ek olarak, her kaynağın bilim alanını tahmin eden, gerçekten e�
   Modelin %90'dan az emin olduğu kaynaklar "Belirsiz" olarak işaretlenir (güven eşiği).
 - **Alt alan modeli (ek bilgi):** 26 sınıf (Bilgisayar Bilimi, Tıp, Matematik...).
 
-Yeniden eğitmek için:
+Yeniden eğitmek için Windows'ta **`egit.bat`** dosyasına çift tıklayın (önce `baslat.bat` bir kez çalışmış olmalı) ya da komut satırından:
 
 ```bash
 python egit.py                  # alan başına 1200 yayın indirir ve eğitir (birkaç dakika)
