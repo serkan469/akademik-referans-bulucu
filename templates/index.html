@@ -396,13 +396,26 @@ footer { margin-top: 60px; border-top: 1px solid var(--rule); padding-top: 14px;
       </figure>
     </div>
 
+    <div class="two-col" id="fieldsBlock">
+      <figure>
+        <div class="fig-title">Şekil 3. Kaynakların bilim alanları (eğitilmiş model)</div>
+        <ul class="topics" id="fields"></ul>
+        <figcaption id="fieldCaption"></figcaption>
+      </figure>
+      <div class="tablebox">
+        <div class="fig-title">Tablo 1. Model kartı</div>
+        <table class="data"><tbody id="modelCard"></tbody></table>
+        <p class="caption" id="modelCaption"></p>
+      </div>
+    </div>
+
     <div class="two-col">
       <div class="tablebox">
-        <div class="fig-title">Tablo 1. En çok başvurulan kaynaklar (dergi / konferans)</div>
+        <div class="fig-title">Tablo 2. En çok başvurulan kaynaklar (dergi / konferans)</div>
         <table class="data"><thead><tr><th>Kaynak</th><th style="text-align:right">Referans</th></tr></thead><tbody id="tJournals"></tbody></table>
       </div>
       <div class="tablebox">
-        <div class="fig-title">Tablo 2. En çok atıf yapılan yazarlar</div>
+        <div class="fig-title">Tablo 3. En çok atıf yapılan yazarlar</div>
         <table class="data"><thead><tr><th>Yazar</th><th style="text-align:right">Referans</th></tr></thead><tbody id="tAuthors"></tbody></table>
       </div>
     </div>
@@ -626,7 +639,8 @@ function renderArticle(author, data) {
       `bunlardan ${fmt(st.unique_refs)} tanesi birbirinden farklıdır. ` +
       (s.median_age != null ? `Kaynakların medyan yaşı ${fmt(s.median_age)} yıldır; son beş yılda yayımlanmış kaynakların oranı ${pct(s.recent_share)}, açık erişimli olanların oranı ${pct(s.oa_share)}. ` : '') +
       (big ? `Yapay zekâ modeli kaynak başlıklarını ${t.k} konu kümesine ayırmıştır; en büyük küme “${big.keywords.slice(0,3).join(', ')}” olup kümelenen kaynakların ${pct(big.size / (allRefs.length - t.unclustered))} kadarını oluşturur. ` : '') +
-      (topJ && topJ[1] > 1 ? `En sık başvurulan kaynak ${topJ[0]} (${fmt(topJ[1])} referans).` : '');
+      (topJ && topJ[1] > 1 ? `En sık başvurulan kaynak ${topJ[0]} (${fmt(topJ[1])} referans). ` : '') +
+      (a.fields && a.fields.distribution.length ? `Eğitilmiş sınıflandırma modeline göre kaynakların en çok ait olduğu bilim alanı ${a.fields.distribution[0][0]}.` : '');
   }
 
   // --- Anahtar sayılar
@@ -643,6 +657,7 @@ function renderArticle(author, data) {
 
   drawYearChart(s);
   drawTopics(t);
+  drawFields(a ? a.fields : null);
   fillTables(s);
   renderWorks(data.works || []);
   buildClusterSelect(t);
@@ -714,7 +729,7 @@ function drawTopics(t) {
   const ul = $('topics');
   if (!t || !t.clusters.length) {
     ul.innerHTML = '';
-    $('topicCaption').innerHTML = '<b>Şekil 2.</b> Konu kümelemesi için yeterli kaynak yok (en az 6 başlık gerekir).';
+    $('topicCaption').innerHTML = '<b>Şekil 2.</b> Konu kümelemesi için yeterli kaynak yok (en az 6 kaynak gerekir).';
     return;
   }
   const total = t.clusters.reduce((a, c) => a + c.size, 0);
@@ -736,9 +751,40 @@ function drawTopics(t) {
     li.addEventListener('mousemove', moveTip);
     li.addEventListener('mouseleave', hideTip);
   });
-  $('topicCaption').innerHTML = `<b>Şekil 2.</b> Kaynak başlıkları TF-IDF ile sayısallaştırıldı ve K-Means ile ${t.k} kümeye ayrıldı; ` +
+  $('topicCaption').innerHTML = `<b>Şekil 2.</b> Kaynakların başlık ve özetleri TF-IDF ile sayısallaştırıldı ve K-Means ile ${t.k} kümeye ayrıldı; ` +
     `küme sayısı siluet skoruna göre otomatik seçildi. Etiketler, kümenin en ayırt edici kelimeleridir. Bir kümeye tıklayınca kaynakça o konuya süzülür.` +
-    (t.unclustered ? ` ${fmt(t.unclustered)} kaynak, başlığında ortak kelime olmadığı için kümelenmedi.` : '');
+    (t.unclustered ? ` ${fmt(t.unclustered)} kaynak, metninde diğerleriyle ortak kelime olmadığı için kümelenmedi.` : '');
+}
+
+// --- Şekil 3 + Tablo 3: eğitilmiş modelin bilim alanı tahminleri
+function drawFields(f) {
+  const block = $('fieldsBlock');
+  if (!f || !f.distribution.length) { block.style.display = 'none'; return; }
+  block.style.display = '';
+  const top = f.distribution.slice(0, 7);
+  const rest = f.distribution.slice(7).reduce((a, d) => a + d[1], 0);
+  if (rest) top.push(['Diğer alanlar', rest]);
+  const max = Math.max(...top.map(d => d[1]));
+  $('fields').innerHTML = top.map(([name, n]) => `
+    <li class="topic" style="cursor:default; grid-template-columns: minmax(0,1fr) 50%;">
+      <div class="kw">${escHtml(name)}</div>
+      <div class="barwrap"><span class="b" style="width:${(n / max) * 78}%; background:var(--mark)"></span><span class="t">${fmt(n)} · ${pct(n / f.classified)}</span></div>
+    </li>`).join('');
+  $('fieldCaption').innerHTML = `<b>Şekil 3.</b> Her kaynağın başlık ve özeti, 26 bilim alanını ayırt etmeyi öğrenmiş Naive Bayes modeline verildi; en olası alan sayıldı. ` +
+    `${fmt(f.classified)} kaynak sınıflandırıldı.`;
+  const m = f.model || {};
+  const row = (k, v) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`;
+  $('modelCard').innerHTML =
+    row('Algoritma', 'Naive Bayes') +
+    row('Sınıf (bilim alanı) sayısı', fmt(m.sinif_sayisi)) +
+    row('Eğitim örneği', fmt(m.egitim_ornegi)) +
+    row('Test örneği (görülmemiş)', fmt(m.test_ornegi)) +
+    row('Test doğruluğu', pct(m.test_dogrulugu)) +
+    row('Doğru alan ilk 3 tahminde', pct(m.ilk3_dogrulugu)) +
+    row('Makro F1', pct(m.makro_f1)) +
+    row('Bu akademisyenin kaynaklarında OpenAlex etiketiyle uyum', f.agreement != null ? `${pct(f.agreement)} <span style="color:var(--muted)">(${fmt(f.compared)})</span>` : '—');
+  $('modelCaption').innerHTML = `<b>Tablo 1.</b> Model ${escHtml(m.tarih || '')} tarihinde eğitildi. Rastgele tahminin doğruluğu %4 olurdu. ` +
+    `Son satır, modelin bu sayfadaki kaynaklarda OpenAlex'in kendi alan etiketiyle ne sıklıkla aynı sonucu verdiğini gösterir (canlı doğrulama). Model, <code>python egit.py</code> ile yeniden eğitilebilir.`;
 }
 
 function fillTables(s) {
@@ -772,7 +818,9 @@ function renderMethod(t) {
     `her kaynağın kaç eserde kullanıldığı sayılmıştır. Konu kümeleri, kaynak başlıklarına uygulanan TF-IDF ağırlıklandırması ve kosinüs benzerliğiyle çalışan K-Means ` +
     `(k-means++ başlangıcı, sabit tohum = 42) algoritmasıyla bulunmuştur. ` +
     (tried ? `Denenen küme sayıları ve siluet skorları: ${tried}. En yüksek skoru veren k=${t.k} seçilmiştir. ` : '') +
-    `Her kaynak için önerilen “benzer kaynaklar”, aynı kümedeki en yüksek kosinüs benzerliğine sahip eserlerdir. Tüm hesaplamalar bu bilgisayarda yapılır.`;
+    `Kümeleme için kaynakların başlığı ve OpenAlex'te kayıtlı özeti birlikte kullanılır. ` +
+    `Her kaynak için önerilen “benzer kaynaklar”, aynı kümedeki en yüksek kosinüs benzerliğine sahip eserlerdir. ` +
+    `Bilim alanı tahminleri, egit.py betiğiyle OpenAlex'ten alınan etiketli yayınlar üzerinde eğitilmiş Çok Terimli Naive Bayes modeliyle yapılır. Tüm hesaplamalar bu bilgisayarda yapılır.`;
 }
 
 // ====================================================
@@ -839,6 +887,7 @@ function renderRefs() {
           ${k != null ? ktag(k) : ''}
           ${r.used_in > 1 ? `<span class="used num">${r.used_in} eserde kullanıldı</span>` : ''}
           <span>${escHtml(typeLabel(r.type))}</span>
+          ${r.field ? `<span title="Eğitilmiş modelin tahmini, güven %${Math.round(r.field_conf * 100)}">Alan: ${escHtml(r.field)}</span>` : ''}
           ${r.is_oa ? '<span>Açık erişim</span>' : ''}
         </div>
         ${similar.length ? `<details><summary>Yapay zekâya göre benzer kaynaklar (${similar.length})</summary><ul>` +
@@ -893,10 +942,10 @@ function download(name, content, type) {
 function fileBase() { return 'referanslar_' + (currentAuthor ? currentAuthor.name.replace(/[^\p{L}\p{N}]+/gu, '_') : 'liste'); }
 function exportTxt() { download(fileBase() + '.txt', buildText(), 'text/plain;charset=utf-8'); }
 function exportCsv() {
-  const cols = ['No', 'Başlık', 'Yazarlar', 'Yıl', 'Dergi/Kaynak', 'Tür', 'Açık Erişim', 'Kaç Eserde Kullanıldı', 'Konu Kümesi (YZ)', 'DOI', 'OpenAlex ID'];
+  const cols = ['No', 'Başlık', 'Yazarlar', 'Yıl', 'Dergi/Kaynak', 'Tür', 'Açık Erişim', 'Kaç Eserde Kullanıldı', 'Konu Kümesi (YZ)', 'Bilim Alanı (model)', 'Model Güveni', 'DOI', 'OpenAlex ID'];
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const rows = viewRefs.map((r, i) => [i + 1, r.title, (r.authors || []).join('; '), r.year, r.journal, typeLabel(r.type),
-    r.is_oa ? 'Evet' : 'Hayır', r.used_in || 1, clusterName(r), r.doi, r.id].map(q).join(';'));
+    r.is_oa ? 'Evet' : 'Hayır', r.used_in || 1, clusterName(r), r.field || '', r.field_conf != null ? String(r.field_conf).replace('.', ',') : '', r.doi, r.id].map(q).join(';'));
   download(fileBase() + '.csv', '﻿' + [cols.map(q).join(';'), ...rows].join('\r\n'), 'text/csv;charset=utf-8');
 }
 function copyRefs() {

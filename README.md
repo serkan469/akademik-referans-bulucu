@@ -24,6 +24,37 @@ Bir akademisyenin **seçilen dönemde (varsayılan son 1 yıl) yayımladığı e
 
 Rastgelelik tohumu sabit olduğundan aynı veri her zaman aynı sonucu verir.
 
+### Eğitilmiş model: bilim alanı tahmini
+
+Kümelemeye ek olarak, her kaynağın **hangi bilim alanına ait olduğunu** tahmin eden, gerçekten
+eğitilmiş bir model var (denetimli öğrenme, Çok Terimli Naive Bayes). Eğitilmiş model
+`model/alan_modeli.json` dosyasında hazır gelir. Yeniden eğitmek için:
+
+```bash
+python egit.py                  # alan başına 600 yayın (yaklaşık 1-2 dakika)
+python egit.py --ornek 800      # daha fazla veriyle
+python egit.py --yeniden-indir  # eğitim verisini baştan indir
+```
+
+Betik şunları yapar:
+1. OpenAlex'ten 26 bilim alanının her birinden, özeti olan rastgele yayınları indirir (etiket = OpenAlex'in verdiği alan).
+2. Veriyi %80 eğitim, %20 test olarak ayırır (her alandan eşit oranda).
+3. Yumuşatma katsayısını (alfa) ayrı bir doğrulama verisiyle seçer ve öğrenme eğrisini çıkarır.
+4. Modeli, hiç görmediği test verisiyle sınar: doğruluk, kesinlik, duyarlılık, F1, karmaşıklık matrisi.
+5. Modeli `model/alan_modeli.json`, tüm sonuçları `model/egitim_raporu.json` dosyasına yazar.
+
+Mevcut model sonuçları (15.600 yayın, 26 sınıf):
+
+| Ölçüt | Değer |
+|---|---|
+| Test doğruluğu | %55,3 (rastgele tahmin: %3,8) |
+| Doğru alan ilk 3 tahminde | %78,3 |
+| Makro F1 | %55,4 |
+| En iyi tanınan alanlar | Veterinerlik, Diş Hekimliği, Yer ve Gezegen Bilimleri |
+| En zor alanlar | Sosyal Bilimler, Tarım ve Biyoloji, İşletme ve Yönetim |
+
+Uygulama ayrıca her aramada modelin tahminini OpenAlex'in kendi etiketiyle karşılaştırır (canlı doğrulama).
+
 ## Kurulum ve çalıştırma
 
 Gereken tek şey **Python 3.9 veya üzeri**. Python yoksa <https://www.python.org/downloads/>
@@ -75,7 +106,9 @@ Windows örneği: `set OPENALEX_MAILTO=adiniz@ornek.com` yazıp ardından `basla
 
 ```
 app.py               Flask sunucusu ve API uç noktaları
-yz_analiz.py         Yapay zekâ: TF-IDF + K-Means konu kümeleme, istatistikler
+yz_analiz.py         Yapay zekâ: TF-IDF + K-Means konu kümeleme, istatistikler, model kullanımı
+egit.py              Bilim alanı modelini eğitir ve test eder
+model/               Eğitilmiş model ve eğitim raporu
 openalex_client.py   OpenAlex API istemcisi (sayfalama, tekrar deneme)
 templates/index.html Arayüz
 baslat.bat / .sh     Tek tıkla kurulum ve çalıştırma

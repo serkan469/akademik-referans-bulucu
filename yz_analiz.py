@@ -14,10 +14,14 @@ Kullanılan yöntemler (raporda anlatılabilir):
   4. Siluet skoru      : 2..8 arası her küme sayısı denenir, en tutarlı
                          gruplamayı veren küme sayısı otomatik seçilir
   5. Benzerlik önerisi : her referans için aynı kümedeki en benzer kaynaklar
+  6. Alan tahmini      : egit.py ile EĞİTİLMİŞ Naive Bayes modeli her kaynağın
+                         bilim alanını tahmin eder (denetimli öğrenme)
 
 Sonuçlar deterministiktir (sabit rastgelelik tohumu): aynı veri -> aynı sonuç.
 """
+import json
 import math
+import os
 import random
 import re
 from collections import Counter, defaultdict
@@ -65,6 +69,18 @@ def kelimelere_ayir(metin: str) -> list:
     metin = turkce_kucuk_harf(metin or "")
     kelimeler = KELIME_DESENI.findall(metin)
     return [k for k in kelimeler if k not in ETKISIZ_KELIMELER]
+
+
+def ozet_metni(ters_dizin) -> str:
+    """
+    OpenAlex özetleri telif nedeniyle "ters dizin" olarak verir:
+    {"deep": [0], "learning": [1, 7], ...}  ->  "deep learning ..."
+    Bu fonksiyon kelimeleri konumlarına göre dizip düz metne çevirir.
+    """
+    if not ters_dizin:
+        return ""
+    konumlar = [(i, kelime) for kelime, yerler in ters_dizin.items() for i in yerler]
+    return " ".join(k for _, k in sorted(konumlar))
 
 
 # --------------------------------------------------------------------------- #
@@ -184,8 +200,9 @@ def konu_kumeleri(referanslar: list, en_fazla_kume: int = 8) -> dict:
     referanslar: [{'id', 'title', 'year', 'used_in', ...}, ...]
     Döndürür: kümeler, her referansın kümesi, benzer referanslar, seçilen k ve siluet.
     """
-    basliklar = [r.get("title") or "" for r in referanslar]
-    vektorler, _ = tfidf_vektorleri(basliklar)
+    # Başlık + (varsa) özet kullanılır; özet, kısa başlıklara göre çok daha fazla bilgi taşır
+    metinler = [r.get("_text") or r.get("title") or "" for r in referanslar]
+    vektorler, _ = tfidf_vektorleri(metinler)
 
     dolu = [i for i, v in enumerate(vektorler) if v]
     sonuc = {
@@ -219,9 +236,13 @@ def konu_kumeleri(referanslar: list, en_fazla_kume: int = 8) -> dict:
         gruplar[kume].append(yer)
     sirali = sorted(gruplar.values(), key=lambda g: (-len(g), min(g)))
 
+    # Genel merkez: tüm kaynakların ortalaması. Etiket olarak, kümede genele göre
+    # en çok ÖNE ÇIKAN kelimeler seçilir (her kümede geçen "learning" gibi kelimeler elenir).
+    genel = _ortalama(vs)
     for no, uyeler in enumerate(sirali):
         merkez = _ortalama([vs[u] for u in uyeler])
-        anahtar = [k for k, _ in sorted(merkez.items(), key=lambda kv: (-kv[1], kv[0]))[:5]]
+        ayirt = {k: x - 0.85 * genel.get(k, 0.0) for k, x in merkez.items()}
+        anahtar = [k for k, _ in sorted(ayirt.items(), key=lambda kv: (-kv[1], kv[0]))[:5]]
         refler = [referanslar[dolu[u]] for u in uyeler]
         yillar = [r["year"] for r in refler if isinstance(r.get("year"), int)]
         temsilci = sorted(uyeler, key=lambda u: (-kosinus(vs[u], merkez), u))[:3]
@@ -286,5 +307,79 @@ def istatistikler(referanslar: list, bugun: date = None) -> dict:
     }
 
 
+# --------------------------------------------------------------------------- #
+#  6) EĞİTİLMİŞ MODEL: BİLİM ALANI TAHMİNİ (egit.py ile eğitilir)            #
+# --------------------------------------------------------------------------- #
+class AlanModeli:
+    """model/alan_modeli.json dosyasındaki Naive Bayes modelini yükler ve kullanır."""
+
+    def __init__(self, yol: str):
+        with open(yol, encoding="utf-8") as f:
+            m = json.load(f)
+        self.siniflar = m["siniflar"]
+        self.siniflar_tr = m["siniflar_tr"]
+        self.log_onsel = [m["log_onsel"][s] for s in self.siniflar]
+        self.log_olabilirlik = m["log_olabilirlik"]
+        self.bilgi = m.get("egitim", {})
+
+    def tahmin(self, metin: str) -> tuple:
+        """(alan, Türkçe adı, olasılık) döndürür. Bilinen kelime yoksa (None, None, 0)."""
+        kelimeler = [k for k in kelimelere_ayir(metin) if k in self.log_olabilirlik]
+        if not kelimeler:
+            return None, None, 0.0
+        puan = self.log_onsel[:]
+        for k in kelimeler:
+            for i, x in enumerate(self.log_olabilirlik[k]):
+                puan[i] += x
+        en_buyuk = max(puan)
+        us = [math.exp(p - en_buyuk) for p in puan]
+        i = max(range(len(us)), key=us.__getitem__)
+        sinif = self.siniflar[i]
+        return sinif, self.siniflar_tr.get(sinif, sinif), us[i] / sum(us)
+
+
+MODEL_YOLU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model", "alan_modeli.json")
+_model = None
+
+
+def alan_modeli():
+    """Modeli bir kez yükler; dosya yoksa None döner (uygulama yine çalışır)."""
+    global _model
+    if _model is None and os.path.exists(MODEL_YOLU):
+        _model = AlanModeli(MODEL_YOLU)
+    return _model
+
+
+def alanlari_tahmin_et(referanslar: list):
+    model = alan_modeli()
+    if model is None:
+        return None
+    sayac, uyum, karsilastirilan = Counter(), 0, 0
+    for r in referanslar:
+        sinif, ad, olasilik = model.tahmin(r.get("_text") or r.get("title") or "")
+        r["field"] = ad
+        r["field_conf"] = round(olasilik, 3)
+        if sinif:
+            sayac[ad] += 1
+            if r.get("_oa_field"):
+                karsilastirilan += 1
+                uyum += int(r["_oa_field"] == sinif)
+    return {
+        "distribution": sayac.most_common(),
+        "classified": sum(sayac.values()),
+        "agreement": round(uyum / karsilastirilan, 3) if karsilastirilan else None,
+        "compared": karsilastirilan,
+        "model": model.bilgi,
+    }
+
+
 def analiz_et(referanslar: list) -> dict:
-    return {"stats": istatistikler(referanslar), "topics": konu_kumeleri(referanslar)}
+    sonuc = {
+        "stats": istatistikler(referanslar),
+        "topics": konu_kumeleri(referanslar),
+        "fields": alanlari_tahmin_et(referanslar),
+    }
+    for r in referanslar:  # iç alanları tarayıcıya göndermeye gerek yok
+        r.pop("_text", None)
+        r.pop("_oa_field", None)
+    return sonuc

@@ -7,6 +7,8 @@ from datetime import datetime, timedelta
 
 import requests
 
+from yz_analiz import ozet_metni
+
 BASE_URL = "https://api.openalex.org"
 OPENALEX_PREFIX = "https://openalex.org/"
 
@@ -181,7 +183,8 @@ class OpenAlexClient:
                 "per_page": chunk_size,
                 "select": (
                     "id,title,publication_year,authorships,"
-                    "primary_location,type,doi,biblio,open_access"
+                    "primary_location,type,doi,biblio,open_access,"
+                    "abstract_inverted_index,primary_topic"
                 ),
             }
             try:
@@ -215,9 +218,14 @@ class OpenAlexClient:
             if biblio.get("last_page"):
                 pages += f"–{biblio['last_page']}"
 
+        topic = raw.get("primary_topic") or {}
+        title = raw.get("title") or "Başlıksız"
         return {
             "id": clean_id(raw.get("id")),
-            "title": raw.get("title") or "Başlıksız",
+            "title": title,
+            # "_" ile başlayan alanlar sadece sunucuda analiz için kullanılır
+            "_text": f"{title}. {ozet_metni(raw.get('abstract_inverted_index'))}",
+            "_oa_field": (topic.get("field") or {}).get("display_name"),
             "year": raw.get("publication_year") or "",
             "authors": authors,
             "journal": source.get("display_name") or "",
