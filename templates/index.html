@@ -4,263 +4,208 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Akademik Referans Bulucu</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" />
 <style>
-/* ================================================================
-   RENK VE YAZI TOKENLARI  (açık: kâğıt / koyu: gece okuma)
-   ================================================================ */
+/* Renkler (sadece açık tema) */
 :root {
   color-scheme: light;
-  --paper: #f6f1e7;
-  --paper-2: #efe8da;
-  --ink: #1d1b16;
-  --ink-2: #4a4538;
-  --muted: #7a7262;
-  --rule: #d6ccb8;
-  --rule-strong: #1d1b16;
-  --accent: #8a2b1d;
-  --accent-soft: #f0ddd3;
-  --mark: #8a2b1d;
+  --bg: #f3f4f6;
+  --panel: #ffffff;
+  --text: #222831;
+  --text-2: #4b5563;
+  --muted: #6b7280;
+  --line: #dde1e6;
+  --line-2: #c4cad2;
+  --primary: #1d4f91;
+  --primary-dark: #163d70;
+  --primary-light: #e8eff8;
+  --warn-bg: #fff4e5; --warn-line: #f0b35b;
+  --err-bg: #fdecec; --err-line: #d9534f;
+  --mark: #2f6db5;
   --k1:#2a78d6; --k2:#eb6834; --k3:#1baf7a; --k4:#eda100;
   --k5:#e87ba4; --k6:#008300; --k7:#6250d6; --k8:#e34948;
-  --display: "Fraunces", Georgia, "Times New Roman", serif;
-  --text: "Source Serif 4", Georgia, "Times New Roman", serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --paper: #1b1a17; --paper-2: #24221e; --ink: #ece6da; --ink-2: #c9c1b1;
-    --muted: #9b927f; --rule: #3a372f; --rule-strong: #ece6da;
-    --accent: #e0806c; --accent-soft: #3a2621; --mark: #e0806c;
-    --k1:#3987e5; --k2:#d95926; --k3:#199e70; --k4:#c98500;
-    --k5:#d55181; --k6:#0ca30c; --k7:#9085e9; --k8:#e66767;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --paper: #1b1a17; --paper-2: #24221e; --ink: #ece6da; --ink-2: #c9c1b1;
-  --muted: #9b927f; --rule: #3a372f; --rule-strong: #ece6da;
-  --accent: #e0806c; --accent-soft: #3a2621; --mark: #e0806c;
-  --k1:#3987e5; --k2:#d95926; --k3:#199e70; --k4:#c98500;
-  --k5:#d55181; --k6:#0ca30c; --k7:#9085e9; --k8:#e66767;
-}
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { -webkit-text-size-adjust: 100%; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  background: var(--paper); color: var(--ink);
-  font-family: var(--text); font-size: 17px; line-height: 1.55;
-  font-variant-numeric: oldstyle-nums proportional-nums;
+  background: var(--bg); color: var(--text);
+  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px; line-height: 1.5;
 }
-a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a { color: var(--primary); }
 button, input, select { font: inherit; color: inherit; }
-.num { font-variant-numeric: lining-nums tabular-nums; }
-.smallcaps { font-variant-caps: all-small-caps; letter-spacing: .06em; }
+.num { font-variant-numeric: tabular-nums; }
 
-.page { max-width: 1060px; margin: 0 auto; padding: 0 28px 80px; }
+/* Üst çubuk */
+.topbar { background: var(--primary); color: #fff; }
+.topbar .in { max-width: 1100px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.topbar h1 { font-size: 1.3rem; font-weight: 600; }
+.topbar span { font-size: .85rem; opacity: .8; }
+.topbar #today { margin-left: auto; }
 
-/* ================= MASTHEAD ================= */
-.masthead { border-bottom: 3px double var(--rule-strong); padding: 26px 0 18px; text-align: center; }
-.masthead .meta { display: flex; justify-content: space-between; gap: 12px; font-size: .78rem; color: var(--muted);
-  border-bottom: 1px solid var(--rule); padding-bottom: 8px; margin-bottom: 18px; }
-.masthead h1 { font-family: var(--display); font-weight: 800; font-size: clamp(2.1rem, 6vw, 3.7rem);
-  letter-spacing: -.02em; line-height: 1.02; font-variation-settings: "opsz" 144; }
-.masthead .tagline { font-style: italic; color: var(--ink-2); margin-top: 10px; font-size: 1.02rem; }
+.page { max-width: 1100px; margin: 0 auto; padding: 20px 20px 60px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px; margin-bottom: 16px; }
+.panel > h2, .panel > h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; }
 
-/* ================= SORGU ================= */
-.query { display: grid; grid-template-columns: 1fr auto; gap: 18px 28px; align-items: end;
-  padding: 26px 0 22px; border-bottom: 1px solid var(--rule); }
-.field label { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 4px; }
+/* Arama formu */
+.query { display: grid; grid-template-columns: 1fr 180px auto; gap: 12px; align-items: end; }
+.field label { display: block; font-size: .85rem; color: var(--text-2); margin-bottom: 4px; font-weight: 500; }
 .field input[type=text], .field select {
-  width: 100%; background: transparent; border: 0; border-bottom: 1.5px solid var(--ink);
-  padding: 6px 2px 7px; font-size: 1.15rem; outline: none; border-radius: 0; appearance: none;
+  width: 100%; height: 38px; padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 4px; background: #fff; outline: none;
 }
-.field input[type=text] { font-family: var(--display); font-size: 1.5rem; }
-.field input:focus, .field select:focus { border-bottom-color: var(--accent); }
-.field select { cursor: pointer; padding-right: 18px;
-  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position: right 6px center, right 1px center; background-size: 5px 5px; background-repeat: no-repeat; }
-.field select:disabled { opacity: .45; cursor: not-allowed; }
-.query-row { display: grid; grid-template-columns: 1fr 170px; gap: 22px; }
-.btn { border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); padding: 10px 22px;
-  font-family: var(--display); font-weight: 600; font-size: 1rem; cursor: pointer; letter-spacing: .01em; }
-.btn:hover { background: var(--accent); border-color: var(--accent); }
-.btn:disabled { opacity: .5; cursor: progress; }
-.btn-ghost { border: 1px solid var(--rule); background: transparent; color: var(--ink); padding: 6px 12px;
-  font-size: .85rem; cursor: pointer; }
-.btn-ghost:hover { border-color: var(--ink); }
-.linkish { background: none; border: 0; color: var(--accent); cursor: pointer; font-style: italic; font-size: .92rem; padding: 0; }
-.filters { grid-column: 1 / -1; display: none; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.field input:focus, .field select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
+.field select:disabled { background: #f6f7f8; color: var(--muted); }
+.btn { height: 38px; padding: 0 22px; border: 1px solid var(--primary); background: var(--primary); color: #fff; border-radius: 4px; cursor: pointer; font-weight: 500; }
+.btn:hover { background: var(--primary-dark); }
+.btn:disabled { opacity: .6; cursor: progress; }
+.btn-ghost { padding: 5px 12px; border: 1px solid var(--line-2); background: #fff; border-radius: 4px; cursor: pointer; font-size: .88rem; }
+.btn-ghost:hover { border-color: var(--primary); color: var(--primary); }
+.linkish { background: none; border: 0; color: var(--primary); cursor: pointer; font-size: .88rem; padding: 0; text-decoration: underline; }
+.filter-toggle { margin-top: 10px; }
+.filters { display: none; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .filters.open { display: grid; }
-.hint { font-size: .78rem; color: var(--muted); font-style: italic; margin-top: 4px; min-height: 1em; }
+.hint { font-size: .8rem; color: var(--muted); margin-top: 3px; min-height: 1em; }
 
-/* ================= DURUM ================= */
-.notice { margin: 22px 0 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft);
-  font-size: .95rem; display: none; }
+/* Uyarılar */
+.notice { display: none; padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; border: 1px solid var(--err-line); background: var(--err-bg); font-size: .92rem; }
 .notice.show { display: block; }
-.notice.info { border-left-color: var(--muted); background: var(--paper-2); }
-.loading { display: none; text-align: center; padding: 56px 0; color: var(--ink-2); font-style: italic; }
+.notice.info { border-color: var(--warn-line); background: var(--warn-bg); }
+.loading { display: none; text-align: center; padding: 40px 0; color: var(--text-2); }
 .loading.show { display: block; }
-.loading .dots::after { content: "…"; animation: dots 1.2s steps(4) infinite; display: inline-block; width: 1.2em; text-align: left; overflow: hidden; vertical-align: bottom; }
-@keyframes dots { 0% { width: 0 } 100% { width: 1.2em } }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--primary); border-radius: 50%; margin: 0 auto 10px; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
-/* ================= YAZAR SEÇİMİ ================= */
-.section-head { display: flex; align-items: baseline; gap: 14px; margin: 38px 0 6px; }
-.section-head h2 { font-family: var(--display); font-weight: 600; font-size: 1.45rem; }
-.section-head .count { color: var(--muted); font-style: italic; }
-.candidates { width: 100%; border-collapse: collapse; border-top: 1.5px solid var(--ink); }
-.candidates td { padding: 14px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
-.candidates tr:hover td { background: var(--paper-2); }
-.candidates .name { font-family: var(--display); font-size: 1.15rem; font-weight: 600; }
-.candidates .inst { color: var(--ink-2); font-size: .92rem; font-style: italic; }
+/* Aday yazarlar */
+.section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.section-head h2 { font-size: 1.05rem; font-weight: 600; }
+.section-head .count { color: var(--muted); font-size: .88rem; }
+.candidates { width: 100%; border-collapse: collapse; }
+.candidates td { padding: 10px 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+.candidates tr:hover td { background: #fafbfc; }
+.candidates .name { font-weight: 600; }
+.candidates .inst { color: var(--text-2); font-size: .88rem; }
 .candidates .figs { color: var(--muted); font-size: .85rem; white-space: nowrap; text-align: right; }
 .candidates .act { width: 1%; white-space: nowrap; text-align: right; }
+.merge-note { background: var(--primary-light); }
 
-/* ================= MAKALE (SONUÇ) ================= */
-.article { display: none; padding-top: 34px; }
+/* Sonuç */
+.article { display: none; }
 .article.show { display: block; }
-.kicker { color: var(--accent); font-size: .8rem; }
-.article h2.title { font-family: var(--display); font-weight: 800; font-size: clamp(1.8rem, 4.4vw, 2.8rem);
-  line-height: 1.08; letter-spacing: -.015em; margin: 6px 0 10px; font-variation-settings: "opsz" 120; }
-.byline { color: var(--ink-2); font-style: italic; border-bottom: 1px solid var(--rule); padding-bottom: 14px; }
-.byline a { font-style: normal; }
+.result-head h2 { font-size: 1.4rem; font-weight: 600; }
+.result-head .byline { color: var(--text-2); font-size: .9rem; margin-top: 2px; }
+.result-head .period { display: inline-block; font-size: .8rem; background: var(--primary-light); color: var(--primary); padding: 2px 8px; border-radius: 3px; margin-bottom: 6px; }
+.summary { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.summary p { color: var(--text); }
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 14px; }
+.stat { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; background: #fafbfc; }
+.stat .v { font-size: 1.45rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat .l { font-size: .8rem; color: var(--muted); }
 
-.abstract { display: grid; grid-template-columns: 130px 1fr; gap: 22px; padding: 22px 0; border-bottom: 1px solid var(--rule); }
-.abstract h3 { font-family: var(--display); font-size: 1rem; font-weight: 600; }
-.abstract p { text-align: justify; hyphens: auto; }
-.abstract p::first-letter { font-family: var(--display); font-weight: 800; float: left; font-size: 3.2em; line-height: .82; padding: 4px 8px 0 0; color: var(--accent); }
-
-.figures-row { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1.5px solid var(--ink); }
-.figure-num { padding: 18px 12px 16px; border-right: 1px solid var(--rule); }
-.figure-num:last-child { border-right: 0; }
-.figure-num .v { font-family: var(--display); font-weight: 600; font-size: 2.1rem; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
-.figure-num .l { font-size: .8rem; color: var(--muted); margin-top: 6px; line-height: 1.3; }
-
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
-figure, .tablebox { margin: 30px 0 0; }
-figcaption, .caption { font-size: .88rem; color: var(--ink-2); margin-top: 8px; line-height: 1.45; }
-figcaption b, .caption b { font-family: var(--display); color: var(--ink); }
-.fig-title { font-family: var(--display); font-weight: 600; font-size: 1.05rem; border-top: 1.5px solid var(--ink); padding-top: 8px; margin-bottom: 10px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.two-col > .panel { margin-bottom: 0; }
+.row { margin-bottom: 16px; }
+.note { font-size: .82rem; color: var(--muted); margin-top: 10px; line-height: 1.45; }
 .chart { width: 100%; display: block; overflow: visible; }
-.chart text { font-family: var(--text); fill: var(--muted); font-size: 11px; font-variant-numeric: lining-nums tabular-nums; }
-.chart .grid { stroke: var(--rule); stroke-width: 1; }
-.chart .base { stroke: var(--ink); stroke-width: 1; }
+.chart text { font-family: inherit; fill: var(--muted); font-size: 11px; }
+.chart .grid { stroke: #eceff2; stroke-width: 1; }
+.chart .base { stroke: var(--line-2); stroke-width: 1; }
 .chart .bar { fill: var(--mark); }
-.chart .bar.dim { opacity: .35; }
-.chart .hit { fill: transparent; cursor: default; }
-.chart .hit:hover + .bar, .chart .bar.hover { opacity: .75; }
-.chart .valuelabel { fill: var(--ink); font-size: 11.5px; }
+.chart .hit { fill: transparent; }
+.chart .bar.hover { opacity: .75; }
+.chart .valuelabel { fill: var(--text); font-size: 11px; }
 
-/* Konu kümeleri */
+/* Konu ve alan listeleri */
 .topics { list-style: none; }
-.topic { display: grid; grid-template-columns: 34px minmax(0, 1fr) 46%; align-items: center; gap: 10px;
-  padding: 7px 4px; border-bottom: 1px solid var(--rule); cursor: pointer; }
-.topic:hover { background: var(--paper-2); }
-.topic.active { background: var(--paper-2); box-shadow: inset 3px 0 0 var(--ink); }
-.ktag { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; font-variant-numeric: lining-nums; color: var(--ink); white-space: nowrap; }
+.topic { display: grid; grid-template-columns: 34px minmax(0, 1fr) 44%; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #eef0f3; cursor: pointer; }
+.topic:hover { background: #fafbfc; }
+.topic.active { background: var(--primary-light); }
+.ktag { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; color: var(--text-2); white-space: nowrap; }
 .ktag i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
-.topic .kw { font-size: .93rem; line-height: 1.3; }
-.topic .kw small { display: block; color: var(--muted); font-size: .78rem; font-style: italic; }
-.topic .barwrap { position: relative; height: 16px; display: flex; align-items: center; gap: 8px; }
-.topic .barwrap span.b { height: 14px; border-radius: 0 4px 4px 0; min-width: 2px; }
-.topic .barwrap span.t { font-size: .8rem; color: var(--ink-2); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.topic .kw { font-size: .9rem; line-height: 1.3; }
+.topic .kw small { display: block; color: var(--muted); font-size: .78rem; }
+.topic .barwrap { height: 14px; display: flex; align-items: center; gap: 6px; }
+.topic .barwrap span.b { height: 12px; border-radius: 0 3px 3px 0; min-width: 2px; }
+.topic .barwrap span.t { font-size: .8rem; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sublist-title { list-style: none; padding: 12px 4px 4px; font-size: .82rem; color: var(--muted); font-weight: 600; }
 
-table.data { width: 100%; border-collapse: collapse; font-size: .9rem; }
-table.data th { text-align: left; font-weight: 600; font-size: .78rem; color: var(--muted); border-bottom: 1px solid var(--ink); padding: 4px 6px; }
-table.data td { border-bottom: 1px solid var(--rule); padding: 6px; vertical-align: top; }
-table.data td.n { text-align: right; font-variant-numeric: lining-nums tabular-nums; width: 1%; white-space: nowrap; }
-table.data tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+table.data { width: 100%; border-collapse: collapse; font-size: .88rem; }
+table.data th { text-align: left; font-weight: 600; color: var(--text-2); background: #f6f7f9; border-bottom: 1px solid var(--line); padding: 6px 8px; }
+table.data td { border-bottom: 1px solid #eef0f3; padding: 6px 8px; vertical-align: top; }
+table.data td.n { text-align: right; font-variant-numeric: tabular-nums; width: 1%; white-space: nowrap; }
+table.data tr.group td { background: #f6f7f9; font-weight: 600; color: var(--text); }
 
-.works { list-style: none; counter-reset: w; columns: 2; column-gap: 40px; }
-.works li { break-inside: avoid; padding: 6px 0 6px 28px; position: relative; font-size: .93rem; border-bottom: 1px dotted var(--rule); }
-.works li::before { counter-increment: w; content: counter(w) "."; position: absolute; left: 0; color: var(--muted); font-variant-numeric: lining-nums; }
+.works { padding-left: 22px; }
+.works li { padding: 4px 0; font-size: .9rem; }
 .works .wm { color: var(--muted); font-size: .8rem; }
 
-/* ================= KAYNAKÇA ================= */
-.biblio-head { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 18px; margin: 44px 0 6px; border-top: 3px double var(--rule-strong); padding-top: 14px; }
-.biblio-head h3 { font-family: var(--display); font-weight: 800; font-size: 1.7rem; margin-right: auto; }
-.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 14px; }
-.toolbar input[type=search] { flex: 1; min-width: 200px; background: transparent; border: 0; border-bottom: 1px solid var(--ink); padding: 6px 2px; outline: none; font-style: italic; }
-.toolbar select { background: transparent; border: 1px solid var(--rule); padding: 5px 8px; font-size: .85rem; }
-.active-filter { font-size: .88rem; color: var(--ink-2); font-style: italic; display: none; }
+/* Kaynakça */
+.biblio-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.biblio-head h3 { font-size: 1.05rem; font-weight: 600; margin-right: auto; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.toolbar input[type=search] { flex: 1; min-width: 200px; height: 34px; padding: 4px 10px; border: 1px solid var(--line-2); border-radius: 4px; outline: none; }
+.toolbar input[type=search]:focus { border-color: var(--primary); }
+.toolbar select { height: 34px; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 8px; background: #fff; font-size: .88rem; }
+.active-filter { font-size: .88rem; color: var(--text-2); display: none; margin-bottom: 8px; }
 .active-filter.show { display: block; }
 .refs { list-style: none; }
-.ref { display: grid; grid-template-columns: 52px 1fr; padding: 12px 0; border-bottom: 1px solid var(--rule); }
-.ref .no { color: var(--muted); font-size: .85rem; padding-top: 3px; font-variant-numeric: lining-nums tabular-nums; }
-.ref .cite { text-indent: -1.4em; padding-left: 1.4em; }
+.ref { display: grid; grid-template-columns: 46px 1fr; padding: 10px 0; border-top: 1px solid #eef0f3; }
+.ref .no { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.ref .cite { font-size: .93rem; }
 .ref .cite .t { font-weight: 600; }
-.ref .cite em { font-style: italic; }
-.ref .tags { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: .8rem; color: var(--muted); }
-.ref .tags .used { color: var(--accent); font-weight: 600; }
-.ref details { margin-top: 6px; font-size: .86rem; }
-.ref summary { cursor: pointer; color: var(--ink-2); font-style: italic; }
-.ref details ul { list-style: none; margin: 6px 0 0 0; border-left: 2px solid var(--rule); padding-left: 12px; }
-.ref details li { margin: 3px 0; }
+.ref .tags { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 5px; font-size: .78rem; color: var(--text-2); }
+.ref .tags > span { background: #f1f3f5; padding: 1px 7px; border-radius: 3px; }
+.ref .tags > span.ktag { background: none; padding: 0; }
+.ref .tags .used { background: #fff4e5; color: #8a5300; }
+.ref details { margin-top: 5px; font-size: .85rem; }
+.ref summary { cursor: pointer; color: var(--primary); }
+.ref details ul { list-style: disc; margin: 4px 0 0 20px; }
 .ref.flash { animation: flash 1.6s ease; }
-@keyframes flash { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
-.pager { display: flex; justify-content: center; gap: 6px; margin-top: 22px; flex-wrap: wrap; }
-.pager button { border: 1px solid var(--rule); background: transparent; padding: 4px 11px; cursor: pointer; font-variant-numeric: lining-nums; }
-.pager button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.pager button:disabled { opacity: .35; cursor: default; }
+@keyframes flash { 0%, 40% { background: #fff4c2; } 100% { background: transparent; } }
+.pager { display: flex; justify-content: center; gap: 4px; margin-top: 14px; flex-wrap: wrap; }
+.pager button { min-width: 32px; height: 30px; border: 1px solid var(--line-2); background: #fff; border-radius: 3px; cursor: pointer; }
+.pager button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+.pager button:disabled { opacity: .4; cursor: default; }
+.method p { font-size: .88rem; color: var(--text-2); }
 
-.method { margin-top: 44px; padding: 16px 18px; background: var(--paper-2); font-size: .88rem; color: var(--ink-2); }
-.method h4 { font-family: var(--display); font-size: 1rem; color: var(--ink); margin-bottom: 6px; }
+footer { text-align: center; font-size: .8rem; color: var(--muted); padding: 20px 0 0; }
 
-footer { margin-top: 60px; border-top: 1px solid var(--rule); padding-top: 14px; font-size: .8rem; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-
-.tip { position: fixed; pointer-events: none; z-index: 50; background: var(--ink); color: var(--paper); padding: 6px 9px;
-  font-size: .8rem; line-height: 1.35; opacity: 0; transition: opacity .1s; max-width: 260px; font-variant-numeric: lining-nums; }
+.tip { position: fixed; pointer-events: none; z-index: 50; background: #222831; color: #fff; padding: 5px 8px; border-radius: 3px; font-size: .8rem; opacity: 0; max-width: 260px; }
 .tip.show { opacity: 1; }
 
-/* ================= MOBİL ================= */
 @media (max-width: 760px) {
-  .page { padding: 0 16px 60px; }
-  .masthead .meta span:nth-child(2) { display: none; }
+  .page { padding: 14px 12px 40px; }
+  .topbar #today { display: none; }
   .query { grid-template-columns: 1fr; }
-  .query-row, .filters.open { grid-template-columns: 1fr; }
-  .abstract { grid-template-columns: 1fr; gap: 6px; }
-  .abstract p { text-align: left; }
-  .figures-row { grid-template-columns: repeat(2, 1fr); }
-  .figure-num:nth-child(2n) { border-right: 0; }
-  .figure-num { border-bottom: 1px solid var(--rule); }
+  .filters.open { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
   .two-col { grid-template-columns: 1fr; }
-  .works { columns: 1; }
   .topic { grid-template-columns: 34px 1fr; }
   .topic .barwrap { grid-column: 2; }
   .candidates .figs { display: none; }
-  .ref { grid-template-columns: 40px 1fr; }
+  .ref { grid-template-columns: 36px 1fr; }
 }
-@media print {
-  .query, .toolbar, .pager, .btn, .linkish, details { display: none !important; }
-  body { background: #fff; }
-}
+@media print { .query, .toolbar, .pager, .btn, .linkish, details, .topbar { display: none !important; } body { background: #fff; } }
 </style>
 </head>
 <body>
+
+<header class="topbar">
+  <div class="in">
+    <h1>Akademik Referans Bulucu</h1>
+    <span>OpenAlex verisiyle akademisyenlerin kullandığı kaynaklar</span>
+    <span id="today"></span>
+  </div>
+</header>
+
 <div class="page">
 
-  <!-- ===== MASTHEAD ===== -->
-  <header class="masthead">
-    <div class="meta smallcaps">
-      <span>Açık Bilim Verisiyle Kaynak Analizi</span>
-      <span>Veri: OpenAlex · Yöntem: TF-IDF + K-Means</span>
-      <span id="today"></span>
-    </div>
-    <h1>Akademik Referans Bulucu</h1>
-    <p class="tagline">Bir akademisyenin son dönemde hangi kaynaklardan beslendiğini bulur, yapay zekâ ile konularına ayırır.</p>
-  </header>
-
-  <!-- ===== SORGU ===== -->
-  <section class="query" aria-label="Sorgu">
-    <div class="query-row">
+  <!-- ARAMA -->
+  <section class="panel">
+    <div class="query">
       <div class="field">
-        <label for="authorName" class="smallcaps">Akademisyen adı</label>
-        <input type="text" id="authorName" placeholder="ör. Remzi Başar" autocomplete="off" spellcheck="false" />
+        <label for="authorName">Akademisyen adı</label>
+        <input type="text" id="authorName" placeholder="Örn: Remzi Başar" autocomplete="off" spellcheck="false" />
       </div>
       <div class="field">
-        <label for="period" class="smallcaps">Dönem</label>
+        <label for="period">Dönem</label>
         <select id="period">
           <option value="90">Son 3 ay</option>
           <option value="180">Son 6 ay</option>
@@ -270,15 +215,12 @@ footer { margin-top: 60px; border-top: 1px solid var(--rule); padding-top: 14px;
           <option value="3650">Son 10 yıl</option>
         </select>
       </div>
-    </div>
-    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
       <button class="btn" id="searchBtn" onclick="searchAuthor()">Ara</button>
-      <button class="linkish" id="filterToggleBtn" onclick="toggleFilters()">+ ülke, şehir, kurum süz</button>
     </div>
-
+    <div class="filter-toggle"><button class="linkish" id="filterToggleBtn" onclick="toggleFilters()">Ülke / şehir / kurum filtresi ekle</button></div>
     <div class="filters" id="filterPanel">
       <div class="field">
-        <label for="filterCountry" class="smallcaps">Ülke</label>
+        <label for="filterCountry">Ülke</label>
         <select id="filterCountry" onchange="onCountryChange()">
           <option value="">Tümü</option>
           <option value="TR">Türkiye</option>
@@ -351,11 +293,11 @@ footer { margin-top: 60px; border-top: 1px solid var(--rule); padding-top: 14px;
         <div class="hint" id="cityLoading"></div>
       </div>
       <div class="field">
-        <label for="filterCity" class="smallcaps">Şehir</label>
+        <label for="filterCity">Şehir</label>
         <select id="filterCity" onchange="onCityChange()" disabled><option value="">Önce ülke seçin</option></select>
       </div>
       <div class="field">
-        <label for="filterInstitution" class="smallcaps">Kurum</label>
+        <label for="filterInstitution">Kurum</label>
         <select id="filterInstitution" disabled><option value="">Önce şehir seçin</option></select>
       </div>
     </div>
@@ -363,104 +305,100 @@ footer { margin-top: 60px; border-top: 1px solid var(--rule); padding-top: 14px;
 
   <div class="notice" id="noticeError" role="alert"></div>
   <div class="notice info" id="noticeInfo"></div>
-  <div class="loading" id="loading"><span id="loadingText">Aranıyor</span><span class="dots"></span></div>
+  <div class="loading" id="loading"><div class="spinner"></div><span id="loadingText">Aranıyor</span>...</div>
 
-  <!-- ===== ADAY YAZARLAR ===== -->
-  <section id="candidatesSection" style="display:none;">
-    <div class="section-head"><h2>Aday yazarlar</h2><span class="count" id="candCount"></span></div>
+  <!-- ADAY YAZARLAR -->
+  <section class="panel" id="candidatesSection" style="display:none;">
+    <div class="section-head"><h2>Bulunan akademisyenler</h2><span class="count" id="candCount"></span></div>
     <table class="candidates"><tbody id="candidates"></tbody></table>
   </section>
 
-  <!-- ===== SONUÇ: MAKALE ===== -->
+  <!-- SONUÇ -->
   <article class="article" id="article">
-    <div class="kicker smallcaps" id="kicker"></div>
-    <h2 class="title" id="artTitle"></h2>
-    <p class="byline" id="byline"></p>
-
-    <section class="abstract">
-      <h3 class="smallcaps">Özet</h3>
-      <p id="abstractText"></p>
+    <section class="panel result-head">
+      <span class="period" id="kicker"></span>
+      <h2 id="artTitle"></h2>
+      <p class="byline" id="byline"></p>
+      <div class="stats" id="keyFigures"></div>
+      <div class="summary"><p id="abstractText"></p></div>
+      <p id="emptyActions" style="display:none; padding-top:12px;"></p>
     </section>
-
-    <div class="figures-row" id="keyFigures"></div>
-    <p id="emptyActions" style="display:none; padding:18px 0;"></p>
 
     <div id="articleBody">
 
-    <div class="two-col">
-      <figure>
-        <div class="fig-title">Şekil 1. Kaynakların yayın yılı</div>
+    <div class="two-col row">
+      <section class="panel">
+        <h3>Kaynakların yayın yılları</h3>
         <svg class="chart" id="yearChart" role="img" aria-label="Kaynakların yayın yılına göre dağılımı"></svg>
-        <figcaption id="yearCaption"></figcaption>
-      </figure>
-      <figure>
-        <div class="fig-title">Şekil 2. Yapay zekânın bulduğu konu kümeleri</div>
+        <p class="note" id="yearCaption"></p>
+      </section>
+      <section class="panel">
+        <h3>Konu grupları (yapay zekâ ile kümeleme)</h3>
         <ul class="topics" id="topics"></ul>
-        <figcaption id="topicCaption"></figcaption>
-      </figure>
+        <p class="note" id="topicCaption"></p>
+      </section>
     </div>
 
-    <div class="two-col" id="fieldsBlock">
-      <figure>
-        <div class="fig-title">Şekil 3. Kaynakların bilim alanları (eğitilmiş modeller)</div>
+    <div class="two-col row" id="fieldsBlock">
+      <section class="panel">
+        <h3>Bilim alanları (eğitilmiş model)</h3>
         <ul class="topics" id="fields"></ul>
-        <figcaption id="fieldCaption"></figcaption>
-      </figure>
-      <div class="tablebox">
-        <div class="fig-title">Tablo 1. Model kartı</div>
+        <p class="note" id="fieldCaption"></p>
+      </section>
+      <section class="panel">
+        <h3>Model sonuçları</h3>
         <table class="data"><tbody id="modelCard"></tbody></table>
-        <p class="caption" id="modelCaption"></p>
-      </div>
+        <p class="note" id="modelCaption"></p>
+      </section>
     </div>
 
-    <div class="two-col">
-      <div class="tablebox">
-        <div class="fig-title">Tablo 2. En çok başvurulan kaynaklar (dergi / konferans)</div>
-        <table class="data"><thead><tr><th>Kaynak</th><th style="text-align:right">Referans</th></tr></thead><tbody id="tJournals"></tbody></table>
-      </div>
-      <div class="tablebox">
-        <div class="fig-title">Tablo 3. En çok atıf yapılan yazarlar</div>
-        <table class="data"><thead><tr><th>Yazar</th><th style="text-align:right">Referans</th></tr></thead><tbody id="tAuthors"></tbody></table>
-      </div>
+    <div class="two-col row">
+      <section class="panel">
+        <h3>En çok kaynak gösterilen dergi / konferanslar</h3>
+        <table class="data"><thead><tr><th>Dergi / konferans</th><th style="text-align:right">Sayı</th></tr></thead><tbody id="tJournals"></tbody></table>
+      </section>
+      <section class="panel">
+        <h3>En çok atıf yapılan yazarlar</h3>
+        <table class="data"><thead><tr><th>Yazar</th><th style="text-align:right">Sayı</th></tr></thead><tbody id="tAuthors"></tbody></table>
+      </section>
     </div>
 
-    <div class="tablebox">
-      <div class="fig-title" id="worksTitle">Taranan yayınlar</div>
+    <section class="panel">
+      <h3 id="worksTitle">Taranan yayınlar</h3>
       <ol class="works" id="works"></ol>
-    </div>
+    </section>
 
-    <!-- KAYNAKÇA -->
-    <div class="biblio-head">
-      <h3>Kaynakça</h3>
-      <button class="btn-ghost" onclick="exportTxt()">TXT indir</button>
-      <button class="btn-ghost" onclick="exportCsv()">Excel (CSV) indir</button>
-      <button class="btn-ghost" onclick="copyRefs()">Kopyala</button>
-    </div>
-    <div class="toolbar">
-      <input type="search" id="refSearch" placeholder="Kaynakçada ara: başlık, yazar, dergi, yıl…" oninput="applyView(true)" />
-      <select id="sortSel" onchange="applyView(true)" aria-label="Sıralama">
-        <option value="used">En çok kullanılan önce</option>
-        <option value="new">Yeniden eskiye</option>
-        <option value="old">Eskiden yeniye</option>
-        <option value="title">Başlığa göre (A–Z)</option>
-      </select>
-      <select id="clusterSel" onchange="setCluster(this.value === '' ? null : +this.value)" aria-label="Konu kümesi"></select>
-    </div>
-    <p class="active-filter" id="activeFilter"></p>
-    <ol class="refs" id="refs"></ol>
-    <div class="pager" id="pager"></div>
+    <section class="panel">
+      <div class="biblio-head">
+        <h3>Kaynak listesi</h3>
+        <button class="btn-ghost" onclick="exportTxt()">TXT indir</button>
+        <button class="btn-ghost" onclick="exportCsv()">Excel (CSV) indir</button>
+        <button class="btn-ghost" onclick="copyRefs()">Kopyala</button>
+      </div>
+      <div class="toolbar">
+        <input type="search" id="refSearch" placeholder="Başlık, yazar, dergi veya yıl ile ara" oninput="applyView(true)" />
+        <select id="sortSel" onchange="applyView(true)" aria-label="Sıralama">
+          <option value="used">En çok kullanılan</option>
+          <option value="new">Yeniden eskiye</option>
+          <option value="old">Eskiden yeniye</option>
+          <option value="title">Başlık (A-Z)</option>
+        </select>
+        <select id="clusterSel" onchange="setCluster(this.value === '' ? null : +this.value)" aria-label="Konu grubu"></select>
+      </div>
+      <p class="active-filter" id="activeFilter"></p>
+      <ol class="refs" id="refs"></ol>
+      <div class="pager" id="pager"></div>
+    </section>
 
-    <section class="method">
-      <h4>Yöntem notu</h4>
+    <section class="panel method">
+      <h3>Yöntem</h3>
       <p id="methodText"></p>
     </section>
+
     </div>
   </article>
 
-  <footer>
-    <span>Veri kaynağı: <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>, açık bilimsel bilgi altyapısı.</span>
-    <span>Analiz bu bilgisayarda yapılır; hiçbir veri üçüncü bir tarafa gönderilmez.</span>
-  </footer>
+  <footer>Veri kaynağı: <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a></footer>
 </div>
 
 <div class="tip" id="tip"></div>
@@ -515,7 +453,7 @@ function hideTip() { tip.classList.remove('show'); }
 // ====================================================
 function toggleFilters() {
   const open = $('filterPanel').classList.toggle('open');
-  $('filterToggleBtn').textContent = open ? '− süzgeçleri gizle' : '+ ülke, şehir, kurum süz';
+  $('filterToggleBtn').textContent = open ? 'Filtreyi gizle' : 'Ülke / şehir / kurum filtresi ekle';
 }
 async function onCountryChange() {
   const country = $('filterCountry').value;
@@ -591,17 +529,17 @@ function renderCandidates(authors) {
       cited_by_count: list.reduce((t, a) => t + a.cited_by_count, 0), merged: list.length, profiles: list.map(a => a.id) };
   });
   const firstOf = {}; dupGroups.forEach((g, gi) => { firstOf[g[0]] = gi; });
-  $('candCount').textContent = `${authors.length} kayıt — incelemek istediğinizi seçin`;
+  $('candCount').textContent = `(${authors.length} sonuç)`;
   $('candidates').innerHTML = authors.map((a, i) => (firstOf[i] != null ? `
-    <tr><td colspan="3" style="background:var(--paper-2); border-left:3px solid var(--accent);">
+    <tr class="merge-note"><td colspan="3">
       <div style="display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
-        <span style="font-size:.92rem;"><b>${escHtml(a.name)}</b> için aynı kurumda <b>${mergedCandidates[firstOf[i]].merged} profil</b> var. OpenAlex bazen aynı kişiyi birden fazla profile böler; birlikte incelemek daha doğru sonuç verir.</span>
-        <button class="btn-ghost" style="border-color:var(--ink)" onclick="loadReferences(mergedCandidates[${firstOf[i]}])">Profilleri birleştirerek incele →</button>
+        <span style="font-size:.92rem;"><b>${escHtml(a.name)}</b> için aynı kurumda ${mergedCandidates[firstOf[i]].merged} ayrı profil var. Bunlar büyük ihtimalle aynı kişi (OpenAlex bazen bir kişiyi birden fazla profile bölüyor).</span>
+        <button class="btn" style="height:32px" onclick="loadReferences(mergedCandidates[${firstOf[i]}])">Birlikte incele</button>
       </div></td></tr>` : '') + `
     <tr>
       <td><div class="name">${escHtml(a.name)}</div><div class="inst">${escHtml(a.institution)}${a.country ? ' · ' + escHtml(a.country) : ''} · <span class="num">${escHtml(a.id)}</span></div></td>
       <td class="figs num">${fmt(a.works_count)} eser<br>${fmt(a.cited_by_count)} atıf</td>
-      <td class="act"><button class="btn-ghost" onclick="loadReferences(candidates[${i}])">İncele →</button></td>
+      <td class="act"><button class="btn-ghost" onclick="loadReferences(candidates[${i}])">Seç</button></td>
     </tr>`).join('');
   $('candidatesSection').style.display = 'block';
 }
@@ -614,7 +552,7 @@ async function loadReferences(author) {
   currentAuthor = author;
   $('candidatesSection').style.display = 'none';
   $('article').classList.remove('show');
-  loading(true, 'Eserler, referanslar ve yapay zekâ analizi hazırlanıyor (10–30 sn)');
+  loading(true, 'Yayınlar ve kaynaklar getiriliyor, bu 10-30 saniye sürebilir');
   const days = $('period').value;
   try {
     const res = await fetch(`/api/references?author_id=${encodeURIComponent(author.id)}&days=${days}`);
@@ -643,7 +581,7 @@ function renderArticle(author, data) {
   const st = data.stats || {}, a = data.analysis, s = a ? a.stats : null, t = a ? a.topics : null;
   const fromStr = new Date(data.from_date).toLocaleDateString('tr-TR', { day:'numeric', month:'long', year:'numeric' });
 
-  $('kicker').textContent = `Kaynak profili · ${periodText(data.days)}`;
+  $('kicker').textContent = periodText(data.days).replace(/^s/, 'S');
   $('emptyActions').style.display = 'none';
   $('articleBody').style.display = st.total_works ? '' : 'none';
   $('artTitle').textContent = author.name;
@@ -666,7 +604,7 @@ function renderArticle(author, data) {
       const ageDays = (Date.now() - new Date(target)) / 86400000;
       const opt = [90, 180, 365, 730, 1825, 3650].find(d => d >= ageDays + 1);
       if (opt && opt > data.days) {
-        $('emptyActions').innerHTML = `<button class="btn" onclick="$('period').value='${opt}'; loadReferences(currentAuthor)">${periodText(opt).replace(/^s/, 'S')} ile yeniden göster →</button>`;
+        $('emptyActions').innerHTML = `<button class="btn" onclick="$('period').value='${opt}'; loadReferences(currentAuthor)">${periodText(opt).replace(/^s/, 'S')} ile tekrar göster</button>`;
         $('emptyActions').style.display = 'block';
       }
     }
@@ -675,13 +613,13 @@ function renderArticle(author, data) {
   } else {
     const big = t && t.clusters.length ? t.clusters[0] : null;
     const topJ = s.top_journals.length ? s.top_journals[0] : null;
+    const dom = a.fields && (a.fields.domains || []).find(x => x[0] !== 'Belirsiz');
     $('abstractText').textContent =
-      `${author.name}, ${periodText(data.days)} içinde yayımladığı ${fmt(st.total_works)} eserde toplam ${fmt(st.total_ref_ids)} kaynak göstermiş; ` +
-      `bunlardan ${fmt(st.unique_refs)} tanesi birbirinden farklıdır. ` +
-      (s.median_age != null ? `Kaynakların medyan yaşı ${fmt(s.median_age)} yıldır; son beş yılda yayımlanmış kaynakların oranı ${pct(s.recent_share)}, açık erişimli olanların oranı ${pct(s.oa_share)}. ` : '') +
-      (big ? `Yapay zekâ modeli kaynak başlıklarını ${t.k} konu kümesine ayırmıştır; en büyük küme “${big.keywords.slice(0,3).join(', ')}” olup kümelenen kaynakların ${pct(big.size / (allRefs.length - t.unclustered))} kadarını oluşturur. ` : '') +
-      (topJ && topJ[1] > 1 ? `En sık başvurulan kaynak ${topJ[0]} (${fmt(topJ[1])} referans). ` : '') +
-      (a.fields && (a.fields.domains || []).length ? (() => { const d = a.fields.domains.find(x => x[0] !== 'Belirsiz'); return d ? `Eğitilmiş sınıflandırma modeline göre kaynakların ${pct(d[1] / a.fields.classified)} kadarı ${d[0]} ana alanındadır${a.fields.distribution.length ? `; en sık alt alan ${a.fields.distribution[0][0]}` : ''}.` : ''; })() : '');
+      `${author.name}, ${periodText(data.days)} içinde ${fmt(st.total_works)} yayın yapmış ve bu yayınlarda ${fmt(st.total_ref_ids)} kaynak kullanmış (${fmt(st.unique_refs)} farklı kaynak). ` +
+      (s.median_age != null ? `Kaynakların medyan yaşı ${fmt(s.median_age)} yıl. Son 5 yılda yayımlananların oranı ${pct(s.recent_share)}, açık erişimli olanların oranı ${pct(s.oa_share)}. ` : '') +
+      (big ? `En büyük konu grubu: ${big.keywords.slice(0, 3).join(', ')} (${pct(big.size / (allRefs.length - t.unclustered))}). ` : '') +
+      (topJ && topJ[1] > 1 ? `En çok kaynak gösterilen dergi: ${topJ[0]} (${fmt(topJ[1])}). ` : '') +
+      (dom ? `Modele göre kaynakların ${pct(dom[1] / a.fields.classified)} oranı ${dom[0]} alanında.` : '');
   }
 
   // --- Anahtar sayılar
@@ -692,7 +630,7 @@ function renderArticle(author, data) {
     [s && s.median_age != null ? fmt(s.median_age) + ' yıl' : '—', 'medyan kaynak yaşı'],
     [s ? pct(s.oa_share) : '—', 'açık erişim oranı'],
   ];
-  $('keyFigures').innerHTML = figs.map(f => `<div class="figure-num"><div class="v">${f[0]}</div><div class="l">${f[1]}</div></div>`).join('');
+  $('keyFigures').innerHTML = figs.map(f => `<div class="stat"><div class="v">${f[0]}</div><div class="l">${f[1]}</div></div>`).join('');
 
   if (st.capped) showInfo(`${fmt(st.unique_refs)} farklı kaynak bulundu; en çok kullanılan ${fmt(st.shown_refs)} tanesinin ayrıntısı getirildi ve analiz edildi.`);
 
@@ -709,7 +647,7 @@ function renderArticle(author, data) {
   $('article').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-// --- Şekil 1: yıl dağılımı (sütun grafik, tek seri)
+// --- Yıl grafiği: yıl dağılımı (sütun grafik, tek seri)
 function drawYearChart(s) {
   const svg = $('yearChart');
   const hist = s ? s.year_histogram : [];
@@ -756,7 +694,7 @@ function drawYearChart(s) {
     el.addEventListener('mousemove', moveTip);
     el.addEventListener('mouseleave', () => { bar && bar.classList.remove('hover'); hideTip(); });
   });
-  $('yearCaption').innerHTML = `<b>Şekil 1.</b> Kaynakçadaki eserlerin yayın yılına göre sayısı${older ? `; ${minY} öncesi tek sütunda toplandı` : ''}. ` +
+  $('yearCaption').innerHTML = `Kaynakçadaki eserlerin yayın yılına göre sayısı${older ? `; ${minY} öncesi tek sütunda toplandı` : ''}. ` +
     `Medyan kaynak yaşı ${fmt(s.median_age)} yıl, ortalama ${String(s.mean_age).replace('.', ',')} yıl. ` + (peak && peak.n ? `En yoğun yıl: ${peak.label} (${fmt(peak.n)}).` : '');
 }
 function niceStep(max) {
@@ -765,12 +703,12 @@ function niceStep(max) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
 }
 
-// --- Şekil 2: konu kümeleri
+// --- Konu grupları: konu kümeleri
 function drawTopics(t) {
   const ul = $('topics');
   if (!t || !t.clusters.length) {
     ul.innerHTML = '';
-    $('topicCaption').innerHTML = '<b>Şekil 2.</b> Konu kümelemesi için yeterli kaynak yok (en az 6 kaynak gerekir).';
+    $('topicCaption').innerHTML = 'Konu kümelemesi için yeterli kaynak yok (en az 6 kaynak gerekir).';
     return;
   }
   const total = t.clusters.reduce((a, c) => a + c.size, 0);
@@ -792,12 +730,12 @@ function drawTopics(t) {
     li.addEventListener('mousemove', moveTip);
     li.addEventListener('mouseleave', hideTip);
   });
-  $('topicCaption').innerHTML = `<b>Şekil 2.</b> Kaynakların başlık ve özetleri TF-IDF ile sayısallaştırıldı ve K-Means ile ${t.k} kümeye ayrıldı; ` +
+  $('topicCaption').innerHTML = `Kaynakların başlık ve özetleri TF-IDF ile sayısallaştırıldı ve K-Means ile ${t.k} kümeye ayrıldı; ` +
     `küme sayısı siluet skoruna göre otomatik seçildi. Etiketler, kümenin en ayırt edici kelimeleridir. Bir kümeye tıklayınca kaynakça o konuya süzülür.` +
     (t.unclustered ? ` ${fmt(t.unclustered)} kaynak, metninde diğerleriyle ortak kelime olmadığı için kümelenmedi.` : '');
 }
 
-// --- Şekil 3 + Tablo 1: eğitilmiş modellerin bilim alanı tahminleri
+// --- Bilim alanları + model sonuçları: eğitilmiş modellerin bilim alanı tahminleri
 function barRows(list, total, max) {
   return list.map(([name, n]) => `
     <li class="topic" style="cursor:default; grid-template-columns: minmax(0,1fr) 50%;">
@@ -816,13 +754,13 @@ function drawFields(f) {
   const subs = (f.distribution || []).slice(0, 5);
   const smax = Math.max(1, ...subs.map(d => d[1]));
   $('fields').innerHTML = barRows(doms, f.classified, dmax) +
-    (subs.length ? `<li style="list-style:none; padding:14px 4px 4px; font-size:.82rem; color:var(--muted)" class="smallcaps">En sık alt alanlar (26 sınıflı model)</li>` + barRows(subs, f.classified, smax) : '');
+    (subs.length ? `<li class="sublist-title">En sık alt alanlar (26 sınıflı model)</li>` + barRows(subs, f.classified, smax) : '');
   const dm = f.domain_model || {}, m = f.model || {};
-  $('fieldCaption').innerHTML = `<b>Şekil 3.</b> Her kaynağın başlık ve özeti, eğitilmiş Naive Bayes modellerine verildi. ` +
-    `Üstte 4 ana bilim alanı; model %${Math.round((dm.guven_esigi || 0) * 100)} güvenin altında kaldığında kaynak “Belirsiz” sayıldı. ` +
+  $('fieldCaption').innerHTML = `Her kaynağın başlık ve özeti, eğitilmiş Naive Bayes modellerine verildi. ` +
+    `Üstte 4 ana bilim alanı; model %${Math.round((dm.guven_esigi || 0) * 100)} güvenin altında kaldığında kaynak "Belirsiz" sayıldı. ` +
     `Altta 26 alt alan arasından en sık tahmin edilenler.`;
   const row = (k, v) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`;
-  const head = t => `<tr><td colspan="2" style="padding-top:12px; font-family:var(--display); font-weight:600; border-bottom:1px solid var(--ink)">${t}</td></tr>`;
+  const head = t => `<tr class="group"><td colspan="2">${t}</td></tr>`;
   const live = (a, n) => a != null ? `${pct1(a)} <span style="color:var(--muted)">(${fmt(n)})</span>` : '—';
   $('modelCard').innerHTML =
     head('Ana alan modeli (asıl model)') +
@@ -838,9 +776,9 @@ function drawFields(f) {
     row('Test doğruluğu', pct1(m.test_dogrulugu)) +
     row('Doğru alan ilk 3 tahminde', pct1(m.ilk3_dogrulugu)) +
     row('Bu sayfada OpenAlex etiketiyle uyum', live(f.agreement, f.compared));
-  $('modelCaption').innerHTML = `<b>Tablo 1.</b> Modeller ${escHtml(dm.tarih || '')} tarihinde, OpenAlex'ten alınan etiketli yayınlarla eğitildi ve hiç görmedikleri test yayınlarıyla sınandı. ` +
+  $('modelCaption').innerHTML = `Modeller ${escHtml(dm.tarih || '')} tarihinde, OpenAlex'ten alınan etiketli yayınlarla eğitildi ve hiç görmedikleri test yayınlarıyla sınandı. ` +
     `Taban çizgisi (hep en kalabalık sınıfı söylemek) ana alanda ${pct(dm.taban_dogruluk)}, alt alanda ${pct(m.taban_dogruluk)} olurdu. ` +
-    `“Uyum” satırları, bu sayfadaki kaynaklarda modelin OpenAlex'in kendi etiketiyle ne sıklıkla aynı sonucu verdiğini gösterir. Modeller <code>python egit.py</code> ile yeniden eğitilebilir.`;
+    `"Uyum" satırları, bu sayfadaki kaynaklarda modelin OpenAlex'in kendi etiketiyle ne sıklıkla aynı sonucu verdiğini gösterir. Modeller <code>python egit.py</code> ile yeniden eğitilebilir.`;
 }
 
 function fillTables(s) {
@@ -875,7 +813,7 @@ function renderMethod(t) {
     `(k-means++ başlangıcı, sabit tohum = 42) algoritmasıyla bulunmuştur. ` +
     (tried ? `Denenen küme sayıları ve siluet skorları: ${tried}. En yüksek skoru veren k=${t.k} seçilmiştir. ` : '') +
     `Kümeleme için kaynakların başlığı ve OpenAlex'te kayıtlı özeti birlikte kullanılır. ` +
-    `Her kaynak için önerilen “benzer kaynaklar”, aynı kümedeki en yüksek kosinüs benzerliğine sahip eserlerdir. ` +
+    `Her kaynak için önerilen "benzer kaynaklar", aynı kümedeki en yüksek kosinüs benzerliğine sahip eserlerdir. ` +
     `Bilim alanı tahminleri, egit.py betiğiyle OpenAlex'ten alınan etiketli yayınlar üzerinde eğitilmiş iki Çok Terimli Naive Bayes modeliyle yapılır: 4 sınıflı ana alan modeli (güven eşikli) ve 26 sınıflı alt alan modeli. Tüm hesaplamalar bu bilgisayarda yapılır.`;
 }
 
@@ -908,7 +846,7 @@ function applyView(resetPage) {
     af.innerHTML = `Yalnızca ${ktag(activeCluster)} <b>${escHtml(c.keywords.slice(0, 3).join(', '))}</b> kümesi gösteriliyor (${fmt(viewRefs.length)} kaynak). <button class="linkish" onclick="setCluster(null)">tümünü göster</button>`;
     af.classList.add('show');
   } else if (q) {
-    af.textContent = `“${$('refSearch').value.trim()}” için ${fmt(viewRefs.length)} sonuç`; af.classList.add('show');
+    af.textContent = `"${$('refSearch').value.trim()}" için ${fmt(viewRefs.length)} sonuç`; af.classList.add('show');
   } else af.classList.remove('show');
 
   if (resetPage) currentPage = 1;
