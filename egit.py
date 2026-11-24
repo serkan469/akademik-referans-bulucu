@@ -1,23 +1,28 @@
 """
-YAPAY ZEKÂ MODELİNİ EĞİTME BETİĞİ
-=================================
-Bir yayının başlığına ve özetine bakarak hangi BİLİM ALANINA ait olduğunu
-tahmin eden bir model eğitir (Çok Terimli Naive Bayes, denetimli öğrenme).
+YAPAY ZEKÂ MODELLERİNİ EĞİTME BETİĞİ
+====================================
+Bir yayının başlığına ve özetine bakarak hangi bilim alanına ait olduğunu
+tahmin eden İKİ model eğitir (Çok Terimli Naive Bayes, denetimli öğrenme):
+
+  * ANA ALAN MODELİ (asıl model) : 4 ana bilim alanı
+        Fen ve Mühendislik · Yaşam Bilimleri · Sağlık Bilimleri · Sosyal ve Beşeri
+    Modelin emin olmadığı tahminler "belirsiz" sayılır (güven eşiği).
+  * ALT ALAN MODELİ (ek bilgi)   : 26 bilim alanı (Bilgisayar Bilimi, Tıp, ...)
 
 Çalıştırma:
-    python egit.py                 # alan başına 600 yayınla eğit
-    python egit.py --ornek 800     # daha fazla veriyle eğit
-    python egit.py --yeniden-indir # eğitim verisini baştan indir
+    python egit.py                  # alan başına 1200 yayın indirip eğitir
+    python egit.py --min-skor 0.8   # etiket temizleme eşiğini değiştir
+    python egit.py --yeniden-indir  # eğitim verisini baştan indir
 
 Adımlar:
-  1. VERİ   : OpenAlex'ten 26 bilim alanının her birinden rastgele (sabit tohumlu)
-              yayınlar indirilir. Etiket = OpenAlex'in yayına verdiği alan.
-  2. AYIRMA : Veri %80 eğitim, %20 test olarak ayrılır (her alandan eşit oranda).
-  3. EĞİTİM : Naive Bayes, her alanda hangi kelimelerin ne sıklıkla geçtiğini öğrenir.
-              Yumuşatma katsayısı (alfa) eğitim verisinin bir kısmıyla seçilir.
-  4. TEST   : Model daha önce hiç görmediği test verisiyle sınanır; doğruluk,
-              kesinlik, duyarlılık, F1 ve karmaşıklık matrisi hesaplanır.
-  5. KAYIT  : Model -> model/alan_modeli.json, sonuçlar -> model/egitim_raporu.json
+  1. VERİ     : OpenAlex'ten 26 alanın her birinden rastgele (sabit tohumlu) yayın indirilir.
+  2. TEMİZLİK : OpenAlex'in etiketine az güvendiği (skor < 0.9) yayınlar atılır,
+                her alandan eşit sayıda yayın bırakılır (dengeli veri).
+  3. AYIRMA   : %80 eğitim, %20 test (her alandan eşit oranda).
+  4. EĞİTİM   : Yumuşatma katsayısı (alfa) ve güven eşiği, eğitim verisinden ayrılan
+                doğrulama kümesiyle seçilir; öğrenme eğrisi çıkarılır.
+  5. TEST     : Modeller hiç görmedikleri test verisiyle sınanır.
+  6. KAYIT    : model/ana_alan_modeli.json, model/alan_modeli.json, model/egitim_raporu.json
 """
 import argparse
 import json
@@ -34,9 +39,17 @@ from yz_analiz import kelimelere_ayir, ozet_metni
 
 KLASOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model")
 VERI_DOSYASI = os.path.join(KLASOR, "egitim_verisi.jsonl")
+ANA_MODEL_DOSYASI = os.path.join(KLASOR, "ana_alan_modeli.json")
 MODEL_DOSYASI = os.path.join(KLASOR, "alan_modeli.json")
 RAPOR_DOSYASI = os.path.join(KLASOR, "egitim_raporu.json")
 TOHUM = 42
+
+ANA_ALANLAR_TR = {
+    "Physical Sciences": "Fen ve Mühendislik",
+    "Life Sciences": "Yaşam Bilimleri",
+    "Health Sciences": "Sağlık Bilimleri",
+    "Social Sciences": "Sosyal ve Beşeri Bilimler",
+}
 
 ALANLAR_TR = {
     "Agricultural and Biological Sciences": "Tarım ve Biyoloji",
@@ -82,7 +95,7 @@ def veri_indir(istemci: OpenAlexClient, ornek: int) -> list:
             veri = istemci._get("works", {
                 "filter": f"primary_topic.field.id:{alan_id},has_abstract:true",
                 "sample": ornek, "seed": TOHUM, "per_page": min(200, ornek), "page": sayfa,
-                "select": "id,title,abstract_inverted_index",
+                "select": "id,title,abstract_inverted_index,primary_topic",
             })
             parca = veri.get("results", [])
             if not parca:
@@ -91,7 +104,13 @@ def veri_indir(istemci: OpenAlexClient, ornek: int) -> list:
             sayfa += 1
         for w in sonuclar[:ornek]:
             metin = f"{w.get('title') or ''}. {ozet_metni(w.get('abstract_inverted_index'))}"
-            kayitlar.append({"id": w["id"].split("/")[-1], "label": ad, "text": metin})
+            konu = w.get("primary_topic") or {}
+            kayitlar.append({
+                "id": w["id"].split("/")[-1], "label": ad, "text": metin,
+                # OpenAlex'in bu etikete ne kadar emin olduğu (0-1). Düşük skor = gürültülü etiket
+                "score": round(konu.get("score") or 0, 4),
+                "domain": (konu.get("domain") or {}).get("display_name"),
+            })
         print(f"  [{sira:2}/{len(alanlar)}] {ad:45} {len(sonuclar[:ornek])} yayın")
         time.sleep(0.2)
     return kayitlar
@@ -172,12 +191,12 @@ class NaiveBayes:
         o = self.olasiliklar(metin)
         return max(o, key=o.get)
 
-    def sozluge_cevir(self) -> dict:
+    def sozluge_cevir(self, ceviri: dict) -> dict:
         return {
             "algoritma": "Multinomial Naive Bayes",
             "alfa": self.alfa,
             "siniflar": self.siniflar,
-            "siniflar_tr": {s: ALANLAR_TR.get(s, s) for s in self.siniflar},
+            "siniflar_tr": {s: ceviri.get(s, s) for s in self.siniflar},
             "sozluk": self.sozluk,
             "log_onsel": {s: round(v, 5) for s, v in self.log_onsel.items()},
             # Her kelime için sınıf sırasına göre log-olasılık listesi (dosya küçük kalsın)
@@ -218,10 +237,110 @@ def degerlendir(gercek: list, tahmin: list, siniflar: list) -> dict:
     }
 
 
+def temizle_ve_dengele(kayitlar: list, min_skor: float) -> list:
+    """Etiket skoru düşük yayınları atar, her alandan eşit sayıda yayın bırakır."""
+    temiz = [k for k in kayitlar if k.get("score", 1.0) >= min_skor and k.get("domain")]
+    sayi = Counter(k["label"] for k in temiz)
+    n = min(sayi.values())
+    alinan, dengeli = Counter(), []
+    for k in temiz:
+        if alinan[k["label"]] < n:
+            alinan[k["label"]] += 1
+            dengeli.append(k)
+    return dengeli
+
+
+def secici_dogruluk(olasiliklar: list, gercek: list, esik: float) -> tuple:
+    """Güveni eşiğin üstündeki tahminlerin doğruluğu ve kapsamı (kaçına cevap verildiği)."""
+    cevap = [(max(o, key=o.get), g) for o, g in zip(olasiliklar, gercek) if max(o.values()) >= esik]
+    if not cevap:
+        return 0.0, 0.0
+    return sum(t == g for t, g in cevap) / len(cevap), len(cevap) / len(gercek)
+
+
+def model_egit(ad: str, egitim: list, test: list, etiket, kelime: int, ceviri: dict, esik_sec: bool) -> tuple:
+    """Bir modeli eğitir, test eder; (model, rapor) döndürür."""
+    print(f"\n=== {ad} ===")
+    metin = lambda liste: [k["text"] for k in liste]
+    etk = lambda liste: [etiket(k) for k in liste]
+
+    # Alfa seçimi (eğitimin %15'i doğrulama)
+    alt, dogr = katmanli_ayir(egitim, 0.15, tohum=TOHUM + 1)
+    alfa_sonuclari = []
+    for alfa in [0.03, 0.1, 0.3, 1.0]:
+        m = NaiveBayes(alfa, kelime).egit(metin(alt), etk(alt))
+        d = sum(m.tahmin(k["text"]) == etiket(k) for k in dogr) / len(dogr)
+        alfa_sonuclari.append({"alpha": alfa, "val_accuracy": round(d, 4)})
+        print(f"   alfa={alfa:<5} doğrulama doğruluğu = %{d * 100:.1f}")
+    alfa = max(alfa_sonuclari, key=lambda x: (x["val_accuracy"], -x["alpha"]))["alpha"]
+
+    # Güven eşiği seçimi: doğrulamada %85 seçici doğruluğa ulaşan en düşük eşik
+    esik, esik_tablosu = None, []
+    if esik_sec:
+        m = NaiveBayes(alfa, kelime).egit(metin(alt), etk(alt))
+        o = [m.olasiliklar(k["text"]) for k in dogr]
+        for e in [0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99]:
+            d, kap = secici_dogruluk(o, etk(dogr), e)
+            esik_tablosu.append({"threshold": e, "val_accuracy": round(d, 4), "coverage": round(kap, 4)})
+            print(f"   güven >= {e:<4}: doğruluk %{d * 100:.1f}, kapsam %{kap * 100:.1f}")
+            if esik is None and d >= 0.85:
+                esik = e
+        esik = esik or 0.9
+        print(f"   Seçilen güven eşiği = {esik}")
+
+    # Öğrenme eğrisi
+    karisik = egitim[:]
+    random.Random(TOHUM).shuffle(karisik)
+    ogrenme = []
+    for oran in [0.1, 0.25, 0.5, 0.75, 1.0]:
+        parca = karisik[: int(len(karisik) * oran)]
+        m = NaiveBayes(alfa, kelime).egit(metin(parca), etk(parca))
+        d = sum(m.tahmin(k["text"]) == etiket(k) for k in test) / len(test)
+        ogrenme.append({"train_size": len(parca), "test_accuracy": round(d, 4)})
+    print("   Öğrenme eğrisi: " + ", ".join(f"{x['train_size']} örnek → %{x['test_accuracy'] * 100:.1f}" for x in ogrenme))
+
+    # Son model ve test
+    model = NaiveBayes(alfa, kelime).egit(metin(egitim), etk(egitim))
+    olas = [model.olasiliklar(k["text"]) for k in test]
+    tahmin = [max(o, key=o.get) for o in olas]
+    sonuc = degerlendir(etk(test), tahmin, model.siniflar)
+    sonuc["top3_accuracy"] = round(sum(etiket(k) in sorted(o, key=o.get, reverse=True)[:3] for o, k in zip(olas, test)) / len(test), 4)
+    cogunluk = Counter(etk(egitim)).most_common(1)[0][0]
+    taban = sum(etiket(k) == cogunluk for k in test) / len(test)
+    if esik:
+        d, kap = secici_dogruluk(olas, etk(test), esik)
+        sonuc["selective"] = {"threshold": esik, "accuracy": round(d, 4), "coverage": round(kap, 4)}
+
+    print(f"   TEST ({len(test)} görülmemiş yayın):")
+    print(f"     Doğruluk            : %{sonuc['accuracy'] * 100:.1f}   (taban çizgisi: %{taban * 100:.1f})")
+    if esik:
+        print(f"     Emin olduğu tahminler (güven >= {esik}): doğruluk %{sonuc['selective']['accuracy'] * 100:.1f}, "
+              f"kapsam %{sonuc['selective']['coverage'] * 100:.1f}")
+    print(f"     İlk 3 tahminde doğru: %{sonuc['top3_accuracy'] * 100:.1f}")
+    print(f"     Makro F1            : %{sonuc['macro_f1'] * 100:.1f}")
+
+    model_sozluk = model.sozluge_cevir(ceviri)
+    model_sozluk["egitim"] = {
+        "tarih": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "egitim_ornegi": len(egitim), "test_ornegi": len(test), "sinif_sayisi": len(model.siniflar),
+        "test_dogrulugu": sonuc["accuracy"], "makro_f1": sonuc["macro_f1"], "ilk3_dogrulugu": sonuc["top3_accuracy"],
+        "taban_dogruluk": round(taban, 4),
+    }
+    if esik:
+        model_sozluk["guven_esigi"] = esik
+        model_sozluk["egitim"].update({"guvenli_dogruluk": sonuc["selective"]["accuracy"], "kapsam": sonuc["selective"]["coverage"]})
+    rapor = {
+        "algorithm": "Multinomial Naive Bayes", "alpha": alfa, "vocabulary": len(model.sozluk),
+        "alpha_search": alfa_sonuclari, "threshold_search": esik_tablosu, "learning_curve": ogrenme,
+        "baseline_accuracy": round(taban, 4), "test": sonuc,
+    }
+    return model_sozluk, rapor
+
+
 def main():
-    ayrac = argparse.ArgumentParser(description="Bilim alanı sınıflandırma modelini eğitir")
-    ayrac.add_argument("--ornek", type=int, default=600, help="her alandan indirilecek yayın sayısı")
-    ayrac.add_argument("--kelime", type=int, default=15000, help="modelin kullanacağı en fazla kelime sayısı")
+    ayrac = argparse.ArgumentParser(description="Bilim alanı sınıflandırma modellerini eğitir")
+    ayrac.add_argument("--ornek", type=int, default=1200, help="her alandan indirilecek yayın sayısı")
+    ayrac.add_argument("--min-skor", type=float, default=0.9, help="OpenAlex etiket güveni bu değerin altındaysa yayın atılır")
     ayrac.add_argument("--yeniden-indir", action="store_true", help="kayıtlı eğitim verisini yok say")
     arg = ayrac.parse_args()
 
@@ -229,102 +348,50 @@ def main():
     istemci = OpenAlexClient(mailto=os.environ.get("OPENALEX_MAILTO", ""), api_key=os.environ.get("OPENALEX_API_KEY", ""))
 
     # 1) Veri
+    kayitlar = []
     if os.path.exists(VERI_DOSYASI) and not arg.yeniden_indir:
         with open(VERI_DOSYASI, encoding="utf-8") as f:
             kayitlar = [json.loads(s) for s in f]
-        print(f"1) Kayıtlı eğitim verisi kullanılıyor: {len(kayitlar)} yayın")
-    else:
-        print(f"1) OpenAlex'ten eğitim verisi indiriliyor (alan başına {arg.ornek} yayın)...")
+    if not kayitlar or "score" not in kayitlar[0]:
+        print(f"1) OpenAlex'ten eğitim verisi indiriliyor (alan başına {arg.ornek} yayın, birkaç dakika sürer)...")
         kayitlar = veri_indir(istemci, arg.ornek)
         with open(VERI_DOSYASI, "w", encoding="utf-8") as f:
             for k in kayitlar:
                 f.write(json.dumps(k, ensure_ascii=False) + "\n")
-        print(f"   Toplam {len(kayitlar)} yayın kaydedildi -> {VERI_DOSYASI}")
+    print(f"1) Ham veri: {len(kayitlar)} yayın")
 
-    # 2) Ayırma
-    egitim, test = katmanli_ayir(kayitlar, 0.2)
-    print(f"2) Eğitim: {len(egitim)} yayın, Test: {len(test)} yayın")
+    # 2) Temizlik
+    veri = temizle_ve_dengele(kayitlar, arg.min_skor)
+    print(f"2) Etiket skoru >= {arg.min_skor} olan, dengelenmiş veri: {len(veri)} yayın "
+          f"(alan başına {len(veri) // 26})")
 
-    # 3) Alfa seçimi: eğitim verisinin %15'i doğrulama için ayrılır
-    alt_egitim, dogrulama = katmanli_ayir(egitim, 0.15, tohum=TOHUM + 1)
-    print("3) Yumuşatma katsayısı (alfa) seçiliyor:")
-    alfa_sonuclari = []
-    for alfa in [0.03, 0.1, 0.3, 1.0, 2.0]:
-        m = NaiveBayes(alfa, arg.kelime).egit([k["text"] for k in alt_egitim], [k["label"] for k in alt_egitim])
-        dogruluk = sum(m.tahmin(k["text"]) == k["label"] for k in dogrulama) / len(dogrulama)
-        alfa_sonuclari.append({"alpha": alfa, "val_accuracy": round(dogruluk, 4)})
-        print(f"   alfa={alfa:<5} doğrulama doğruluğu = %{dogruluk * 100:.1f}")
-    en_iyi_alfa = max(alfa_sonuclari, key=lambda x: (x["val_accuracy"], -x["alpha"]))["alpha"]
-    print(f"   Seçilen alfa = {en_iyi_alfa}")
+    # 3) Ayırma
+    egitim, test = katmanli_ayir(veri, 0.2)
+    print(f"3) Eğitim: {len(egitim)} yayın, Test: {len(test)} yayın")
 
-    # Öğrenme eğrisi: daha fazla veri = daha iyi model mi?
-    print("   Öğrenme eğrisi:")
-    ogrenme = []
-    rnd = random.Random(TOHUM)
-    karisik = egitim[:]
-    rnd.shuffle(karisik)
-    for oran in [0.1, 0.25, 0.5, 0.75, 1.0]:
-        parca = karisik[: max(len(set(k["label"] for k in egitim)), int(len(karisik) * oran))]
-        m = NaiveBayes(en_iyi_alfa, arg.kelime).egit([k["text"] for k in parca], [k["label"] for k in parca])
-        d = sum(m.tahmin(k["text"]) == k["label"] for k in test) / len(test)
-        ogrenme.append({"train_size": len(parca), "test_accuracy": round(d, 4)})
-        print(f"   {len(parca):5} eğitim örneği -> test doğruluğu %{d * 100:.1f}")
+    # 4-5) Eğitim ve test
+    ana_model, ana_rapor = model_egit("ANA ALAN MODELİ (4 sınıf)", egitim, test, lambda k: k["domain"],
+                                      40000, ANA_ALANLAR_TR, esik_sec=True)
+    alt_model, alt_rapor = model_egit("ALT ALAN MODELİ (26 sınıf)", egitim, test, lambda k: k["label"],
+                                      15000, ALANLAR_TR, esik_sec=False)
 
-    # 4) Son model: tüm eğitim verisiyle
-    t0 = time.time()
-    model = NaiveBayes(en_iyi_alfa, arg.kelime).egit([k["text"] for k in egitim], [k["label"] for k in egitim])
-    sure = time.time() - t0
-    tahminler, ilk3 = [], 0
-    for k in test:
-        o = model.olasiliklar(k["text"])
-        sirali = sorted(o, key=o.get, reverse=True)
-        tahminler.append(sirali[0])
-        ilk3 += int(k["label"] in sirali[:3])
-    sonuc = degerlendir([k["label"] for k in test], tahminler, model.siniflar)
-    sonuc["top3_accuracy"] = round(ilk3 / len(test), 4)
-
-    # Karşılaştırma için taban çizgisi: her şeye en kalabalık sınıfı demek
-    cogunluk = Counter(k["label"] for k in egitim).most_common(1)[0][0]
-    taban = sum(k["label"] == cogunluk for k in test) / len(test)
-
-    print(f"4) TEST SONUCU ({len(test)} görülmemiş yayın):")
-    print(f"   Doğruluk (accuracy) : %{sonuc['accuracy'] * 100:.1f}   (rastgele/taban: %{taban * 100:.1f})")
-    print(f"   İlk 3 tahminde doğru: %{sonuc['top3_accuracy'] * 100:.1f}")
-    print(f"   Makro kesinlik      : %{sonuc['macro_precision'] * 100:.1f}")
-    print(f"   Makro duyarlılık    : %{sonuc['macro_recall'] * 100:.1f}")
-    print(f"   Makro F1            : %{sonuc['macro_f1'] * 100:.1f}")
-    en_iyi = sorted(sonuc["per_class"].items(), key=lambda kv: -kv[1]["f1"])
-    print("   En iyi tanınan alanlar : " + ", ".join(f"{ALANLAR_TR[s]} (F1 %{v['f1'] * 100:.0f})" for s, v in en_iyi[:3]))
-    print("   En zor alanlar         : " + ", ".join(f"{ALANLAR_TR[s]} (F1 %{v['f1'] * 100:.0f})" for s, v in en_iyi[-3:]))
-
-    # 5) Kayıt
-    model_sozluk = model.sozluge_cevir()
-    model_sozluk["egitim"] = {
-        "tarih": datetime.now().strftime("%Y-%m-%d %H:%M"),
-        "egitim_ornegi": len(egitim), "test_ornegi": len(test),
-        "test_dogrulugu": sonuc["accuracy"], "makro_f1": sonuc["macro_f1"],
-        "ilk3_dogrulugu": sonuc["top3_accuracy"], "sinif_sayisi": len(model.siniflar),
-    }
-    with open(MODEL_DOSYASI, "w", encoding="utf-8") as f:
-        json.dump(model_sozluk, f, ensure_ascii=False, separators=(",", ":"))
+    # 6) Kayıt
+    for yol, m in [(ANA_MODEL_DOSYASI, ana_model), (MODEL_DOSYASI, alt_model)]:
+        with open(yol, "w", encoding="utf-8") as f:
+            json.dump(m, f, ensure_ascii=False, separators=(",", ":"))
     rapor = {
-        "date": model_sozluk["egitim"]["tarih"],
-        "data": {"total": len(kayitlar), "train": len(egitim), "test": len(test),
-                 "per_class": dict(Counter(k["label"] for k in kayitlar)), "source": "OpenAlex, has_abstract:true, sample seed=42"},
-        "model": {"algorithm": "Multinomial Naive Bayes", "alpha": en_iyi_alfa, "vocabulary": len(model.sozluk),
-                  "training_seconds": round(sure, 2)},
-        "alpha_search": alfa_sonuclari,
-        "learning_curve": ogrenme,
-        "baseline_accuracy": round(taban, 4),
-        "test": sonuc,
-        "labels_tr": ALANLAR_TR,
+        "date": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "data": {"raw": len(kayitlar), "clean_balanced": len(veri), "train": len(egitim), "test": len(test),
+                 "min_label_score": arg.min_skor, "source": "OpenAlex works, has_abstract:true, sample seed=42"},
+        "domain_model": ana_rapor,
+        "field_model": alt_rapor,
+        "labels_tr": {**ANA_ALANLAR_TR, **ALANLAR_TR},
     }
     with open(RAPOR_DOSYASI, "w", encoding="utf-8") as f:
         json.dump(rapor, f, ensure_ascii=False, indent=2)
-    boyut = os.path.getsize(MODEL_DOSYASI) / 1024 / 1024
-    print(f"5) Model kaydedildi: {MODEL_DOSYASI} ({boyut:.1f} MB)")
-    print(f"   Rapor kaydedildi: {RAPOR_DOSYASI}")
-    print("   Uygulamayı yeniden başlatınca yeni model kullanılır.")
+    print(f"\n6) Modeller kaydedildi: {ANA_MODEL_DOSYASI}, {MODEL_DOSYASI}")
+    print(f"   Rapor: {RAPOR_DOSYASI}")
+    print("   Uygulamayı yeniden başlatınca yeni modeller kullanılır.")
 
 
 if __name__ == "__main__":

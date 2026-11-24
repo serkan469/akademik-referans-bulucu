@@ -226,6 +226,7 @@ class OpenAlexClient:
             # "_" ile başlayan alanlar sadece sunucuda analiz için kullanılır
             "_text": f"{title}. {ozet_metni(raw.get('abstract_inverted_index'))}",
             "_oa_field": (topic.get("field") or {}).get("display_name"),
+            "_oa_domain": (topic.get("domain") or {}).get("display_name"),
             "year": raw.get("publication_year") or "",
             "authors": authors,
             "journal": source.get("display_name") or "",

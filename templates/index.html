@@ -398,7 +398,7 @@ footer { margin-top: 60px; border-top: 1px solid var(--rule); padding-top: 14px;
 
     <div class="two-col" id="fieldsBlock">
       <figure>
-        <div class="fig-title">Şekil 3. Kaynakların bilim alanları (eğitilmiş model)</div>
+        <div class="fig-title">Şekil 3. Kaynakların bilim alanları (eğitilmiş modeller)</div>
         <ul class="topics" id="fields"></ul>
         <figcaption id="fieldCaption"></figcaption>
       </figure>
@@ -471,6 +471,7 @@ const $ = id => document.getElementById(id);
 const TR = new Intl.NumberFormat('tr-TR');
 const fmt = n => (n == null ? '—' : TR.format(n));
 const pct = x => (x == null ? '—' : '%' + Math.round(x * 100));
+const pct1 = x => (x == null ? '—' : '%' + (Math.round(x * 1000) / 10).toLocaleString('tr-TR', { minimumFractionDigits: 1 }));
 
 $('today').textContent = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 $('authorName').addEventListener('keydown', e => { if (e.key === 'Enter') searchAuthor(); });
@@ -640,7 +641,7 @@ function renderArticle(author, data) {
       (s.median_age != null ? `Kaynakların medyan yaşı ${fmt(s.median_age)} yıldır; son beş yılda yayımlanmış kaynakların oranı ${pct(s.recent_share)}, açık erişimli olanların oranı ${pct(s.oa_share)}. ` : '') +
       (big ? `Yapay zekâ modeli kaynak başlıklarını ${t.k} konu kümesine ayırmıştır; en büyük küme “${big.keywords.slice(0,3).join(', ')}” olup kümelenen kaynakların ${pct(big.size / (allRefs.length - t.unclustered))} kadarını oluşturur. ` : '') +
       (topJ && topJ[1] > 1 ? `En sık başvurulan kaynak ${topJ[0]} (${fmt(topJ[1])} referans). ` : '') +
-      (a.fields && a.fields.distribution.length ? `Eğitilmiş sınıflandırma modeline göre kaynakların en çok ait olduğu bilim alanı ${a.fields.distribution[0][0]}.` : '');
+      (a.fields && (a.fields.domains || []).length ? (() => { const d = a.fields.domains.find(x => x[0] !== 'Belirsiz'); return d ? `Eğitilmiş sınıflandırma modeline göre kaynakların ${pct(d[1] / a.fields.classified)} kadarı ${d[0]} ana alanındadır${a.fields.distribution.length ? `; en sık alt alan ${a.fields.distribution[0][0]}` : ''}.` : ''; })() : '');
   }
 
   // --- Anahtar sayılar
@@ -756,35 +757,50 @@ function drawTopics(t) {
     (t.unclustered ? ` ${fmt(t.unclustered)} kaynak, metninde diğerleriyle ortak kelime olmadığı için kümelenmedi.` : '');
 }
 
-// --- Şekil 3 + Tablo 3: eğitilmiş modelin bilim alanı tahminleri
-function drawFields(f) {
-  const block = $('fieldsBlock');
-  if (!f || !f.distribution.length) { block.style.display = 'none'; return; }
-  block.style.display = '';
-  const top = f.distribution.slice(0, 7);
-  const rest = f.distribution.slice(7).reduce((a, d) => a + d[1], 0);
-  if (rest) top.push(['Diğer alanlar', rest]);
-  const max = Math.max(...top.map(d => d[1]));
-  $('fields').innerHTML = top.map(([name, n]) => `
+// --- Şekil 3 + Tablo 1: eğitilmiş modellerin bilim alanı tahminleri
+function barRows(list, total, max) {
+  return list.map(([name, n]) => `
     <li class="topic" style="cursor:default; grid-template-columns: minmax(0,1fr) 50%;">
       <div class="kw">${escHtml(name)}</div>
-      <div class="barwrap"><span class="b" style="width:${(n / max) * 78}%; background:var(--mark)"></span><span class="t">${fmt(n)} · ${pct(n / f.classified)}</span></div>
+      <div class="barwrap"><span class="b" style="width:${(n / max) * 78}%; background:${name === 'Belirsiz' ? 'var(--muted)' : 'var(--mark)'}"></span><span class="t">${fmt(n)} · ${pct(n / total)}</span></div>
     </li>`).join('');
-  $('fieldCaption').innerHTML = `<b>Şekil 3.</b> Her kaynağın başlık ve özeti, 26 bilim alanını ayırt etmeyi öğrenmiş Naive Bayes modeline verildi; en olası alan sayıldı. ` +
-    `${fmt(f.classified)} kaynak sınıflandırıldı.`;
-  const m = f.model || {};
+}
+function drawFields(f) {
+  const block = $('fieldsBlock');
+  if (!f || !(f.domains || []).length) { block.style.display = 'none'; return; }
+  block.style.display = '';
+  const doms = f.domains.filter(d => d[0] !== 'Belirsiz');
+  const unsure = f.domains.find(d => d[0] === 'Belirsiz');
+  if (unsure) doms.push(unsure);
+  const dmax = Math.max(...doms.map(d => d[1]));
+  const subs = (f.distribution || []).slice(0, 5);
+  const smax = Math.max(1, ...subs.map(d => d[1]));
+  $('fields').innerHTML = barRows(doms, f.classified, dmax) +
+    (subs.length ? `<li style="list-style:none; padding:14px 4px 4px; font-size:.82rem; color:var(--muted)" class="smallcaps">En sık alt alanlar (26 sınıflı model)</li>` + barRows(subs, f.classified, smax) : '');
+  const dm = f.domain_model || {}, m = f.model || {};
+  $('fieldCaption').innerHTML = `<b>Şekil 3.</b> Her kaynağın başlık ve özeti, eğitilmiş Naive Bayes modellerine verildi. ` +
+    `Üstte 4 ana bilim alanı; model %${Math.round((dm.guven_esigi || 0) * 100)} güvenin altında kaldığında kaynak “Belirsiz” sayıldı. ` +
+    `Altta 26 alt alan arasından en sık tahmin edilenler.`;
   const row = (k, v) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`;
+  const head = t => `<tr><td colspan="2" style="padding-top:12px; font-family:var(--display); font-weight:600; border-bottom:1px solid var(--ink)">${t}</td></tr>`;
+  const live = (a, n) => a != null ? `${pct1(a)} <span style="color:var(--muted)">(${fmt(n)})</span>` : '—';
   $('modelCard').innerHTML =
-    row('Algoritma', 'Naive Bayes') +
-    row('Sınıf (bilim alanı) sayısı', fmt(m.sinif_sayisi)) +
-    row('Eğitim örneği', fmt(m.egitim_ornegi)) +
-    row('Test örneği (görülmemiş)', fmt(m.test_ornegi)) +
-    row('Test doğruluğu', pct(m.test_dogrulugu)) +
-    row('Doğru alan ilk 3 tahminde', pct(m.ilk3_dogrulugu)) +
-    row('Makro F1', pct(m.makro_f1)) +
-    row('Bu akademisyenin kaynaklarında OpenAlex etiketiyle uyum', f.agreement != null ? `${pct(f.agreement)} <span style="color:var(--muted)">(${fmt(f.compared)})</span>` : '—');
-  $('modelCaption').innerHTML = `<b>Tablo 1.</b> Model ${escHtml(m.tarih || '')} tarihinde eğitildi. Rastgele tahminin doğruluğu %4 olurdu. ` +
-    `Son satır, modelin bu sayfadaki kaynaklarda OpenAlex'in kendi alan etiketiyle ne sıklıkla aynı sonucu verdiğini gösterir (canlı doğrulama). Model, <code>python egit.py</code> ile yeniden eğitilebilir.`;
+    head('Ana alan modeli (asıl model)') +
+    row('Sınıf sayısı', fmt(dm.sinif_sayisi)) +
+    row('Eğitim / test örneği', `${fmt(dm.egitim_ornegi)} / ${fmt(dm.test_ornegi)}`) +
+    row('<b>Test doğruluğu</b>', `<b>${pct1(dm.test_dogrulugu)}</b>`) +
+    row(`<b>Emin olduğu tahminlerde doğruluk</b> (güven ≥ ${String(dm.guven_esigi).replace('.', ',')})`, `<b>${pct1(dm.guvenli_dogruluk)}</b>`) +
+    row('Emin olduğu kaynak oranı (kapsam)', pct1(dm.kapsam)) +
+    row('Makro F1', pct1(dm.makro_f1)) +
+    row('Bu sayfada OpenAlex etiketiyle uyum', live(f.domain_agreement, f.domain_compared)) +
+    head('Alt alan modeli (ek bilgi)') +
+    row('Sınıf sayısı', fmt(m.sinif_sayisi)) +
+    row('Test doğruluğu', pct1(m.test_dogrulugu)) +
+    row('Doğru alan ilk 3 tahminde', pct1(m.ilk3_dogrulugu)) +
+    row('Bu sayfada OpenAlex etiketiyle uyum', live(f.agreement, f.compared));
+  $('modelCaption').innerHTML = `<b>Tablo 1.</b> Modeller ${escHtml(dm.tarih || '')} tarihinde, OpenAlex'ten alınan etiketli yayınlarla eğitildi ve hiç görmedikleri test yayınlarıyla sınandı. ` +
+    `Taban çizgisi (hep en kalabalık sınıfı söylemek) ana alanda ${pct(dm.taban_dogruluk)}, alt alanda ${pct(m.taban_dogruluk)} olurdu. ` +
+    `“Uyum” satırları, bu sayfadaki kaynaklarda modelin OpenAlex'in kendi etiketiyle ne sıklıkla aynı sonucu verdiğini gösterir. Modeller <code>python egit.py</code> ile yeniden eğitilebilir.`;
 }
 
 function fillTables(s) {
@@ -820,7 +836,7 @@ function renderMethod(t) {
     (tried ? `Denenen küme sayıları ve siluet skorları: ${tried}. En yüksek skoru veren k=${t.k} seçilmiştir. ` : '') +
     `Kümeleme için kaynakların başlığı ve OpenAlex'te kayıtlı özeti birlikte kullanılır. ` +
     `Her kaynak için önerilen “benzer kaynaklar”, aynı kümedeki en yüksek kosinüs benzerliğine sahip eserlerdir. ` +
-    `Bilim alanı tahminleri, egit.py betiğiyle OpenAlex'ten alınan etiketli yayınlar üzerinde eğitilmiş Çok Terimli Naive Bayes modeliyle yapılır. Tüm hesaplamalar bu bilgisayarda yapılır.`;
+    `Bilim alanı tahminleri, egit.py betiğiyle OpenAlex'ten alınan etiketli yayınlar üzerinde eğitilmiş iki Çok Terimli Naive Bayes modeliyle yapılır: 4 sınıflı ana alan modeli (güven eşikli) ve 26 sınıflı alt alan modeli. Tüm hesaplamalar bu bilgisayarda yapılır.`;
 }
 
 // ====================================================
@@ -887,7 +903,8 @@ function renderRefs() {
           ${k != null ? ktag(k) : ''}
           ${r.used_in > 1 ? `<span class="used num">${r.used_in} eserde kullanıldı</span>` : ''}
           <span>${escHtml(typeLabel(r.type))}</span>
-          ${r.field ? `<span title="Eğitilmiş modelin tahmini, güven %${Math.round(r.field_conf * 100)}">Alan: ${escHtml(r.field)}</span>` : ''}
+          ${r.domain ? `<span title="Ana alan modeli, güven %${Math.round(r.domain_conf * 100)}">${escHtml(r.domain)}</span>` : ''}
+          ${r.field ? `<span title="Alt alan modeli, güven %${Math.round(r.field_conf * 100)}">Alt alan: ${escHtml(r.field)}</span>` : ''}
           ${r.is_oa ? '<span>Açık erişim</span>' : ''}
         </div>
         ${similar.length ? `<details><summary>Yapay zekâya göre benzer kaynaklar (${similar.length})</summary><ul>` +
@@ -942,10 +959,10 @@ function download(name, content, type) {
 function fileBase() { return 'referanslar_' + (currentAuthor ? currentAuthor.name.replace(/[^\p{L}\p{N}]+/gu, '_') : 'liste'); }
 function exportTxt() { download(fileBase() + '.txt', buildText(), 'text/plain;charset=utf-8'); }
 function exportCsv() {
-  const cols = ['No', 'Başlık', 'Yazarlar', 'Yıl', 'Dergi/Kaynak', 'Tür', 'Açık Erişim', 'Kaç Eserde Kullanıldı', 'Konu Kümesi (YZ)', 'Bilim Alanı (model)', 'Model Güveni', 'DOI', 'OpenAlex ID'];
+  const cols = ['No', 'Başlık', 'Yazarlar', 'Yıl', 'Dergi/Kaynak', 'Tür', 'Açık Erişim', 'Kaç Eserde Kullanıldı', 'Konu Kümesi (YZ)', 'Ana Alan (model)', 'Ana Alan Güveni', 'Alt Alan (model)', 'Alt Alan Güveni', 'DOI', 'OpenAlex ID'];
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const rows = viewRefs.map((r, i) => [i + 1, r.title, (r.authors || []).join('; '), r.year, r.journal, typeLabel(r.type),
-    r.is_oa ? 'Evet' : 'Hayır', r.used_in || 1, clusterName(r), r.field || '', r.field_conf != null ? String(r.field_conf).replace('.', ',') : '', r.doi, r.id].map(q).join(';'));
+    r.is_oa ? 'Evet' : 'Hayır', r.used_in || 1, clusterName(r), r.domain || '', r.domain_conf != null ? String(r.domain_conf).replace('.', ',') : '', r.field || '', r.field_conf != null ? String(r.field_conf).replace('.', ',') : '', r.doi, r.id].map(q).join(';'));
   download(fileBase() + '.csv', '﻿' + [cols.map(q).join(';'), ...rows].join('\r\n'), 'text/csv;charset=utf-8');
 }
 function copyRefs() {

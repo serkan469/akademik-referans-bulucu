@@ -14,8 +14,9 @@ Kullanılan yöntemler (raporda anlatılabilir):
   4. Siluet skoru      : 2..8 arası her küme sayısı denenir, en tutarlı
                          gruplamayı veren küme sayısı otomatik seçilir
   5. Benzerlik önerisi : her referans için aynı kümedeki en benzer kaynaklar
-  6. Alan tahmini      : egit.py ile EĞİTİLMİŞ Naive Bayes modeli her kaynağın
-                         bilim alanını tahmin eder (denetimli öğrenme)
+  6. Alan tahmini      : egit.py ile EĞİTİLMİŞ iki Naive Bayes modeli her kaynağın
+                         ana bilim alanını (4 sınıf, güven eşikli) ve alt alanını
+                         (26 sınıf) tahmin eder (denetimli öğrenme)
 
 Sonuçlar deterministiktir (sabit rastgelelik tohumu): aynı veri -> aynı sonuç.
 """
@@ -308,10 +309,10 @@ def istatistikler(referanslar: list, bugun: date = None) -> dict:
 
 
 # --------------------------------------------------------------------------- #
-#  6) EĞİTİLMİŞ MODEL: BİLİM ALANI TAHMİNİ (egit.py ile eğitilir)            #
+#  6) EĞİTİLMİŞ MODELLER: BİLİM ALANI TAHMİNİ (egit.py ile eğitilir)         #
 # --------------------------------------------------------------------------- #
 class AlanModeli:
-    """model/alan_modeli.json dosyasındaki Naive Bayes modelini yükler ve kullanır."""
+    """model/*.json dosyasındaki Naive Bayes modelini yükler ve kullanır."""
 
     def __init__(self, yol: str):
         with open(yol, encoding="utf-8") as f:
@@ -320,10 +321,13 @@ class AlanModeli:
         self.siniflar_tr = m["siniflar_tr"]
         self.log_onsel = [m["log_onsel"][s] for s in self.siniflar]
         self.log_olabilirlik = m["log_olabilirlik"]
+        self.esik = m.get("guven_esigi")
         self.bilgi = m.get("egitim", {})
+        if self.esik:
+            self.bilgi["guven_esigi"] = self.esik
 
     def tahmin(self, metin: str) -> tuple:
-        """(alan, Türkçe adı, olasılık) döndürür. Bilinen kelime yoksa (None, None, 0)."""
+        """(sınıf, Türkçe adı, olasılık) döndürür. Bilinen kelime yoksa (None, None, 0)."""
         kelimeler = [k for k in kelimelere_ayir(metin) if k in self.log_olabilirlik]
         if not kelimeler:
             return None, None, 0.0
@@ -338,38 +342,54 @@ class AlanModeli:
         return sinif, self.siniflar_tr.get(sinif, sinif), us[i] / sum(us)
 
 
-MODEL_YOLU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model", "alan_modeli.json")
-_model = None
+MODEL_KLASORU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model")
+_modeller = {}
 
 
-def alan_modeli():
+def model_yukle(dosya: str):
     """Modeli bir kez yükler; dosya yoksa None döner (uygulama yine çalışır)."""
-    global _model
-    if _model is None and os.path.exists(MODEL_YOLU):
-        _model = AlanModeli(MODEL_YOLU)
-    return _model
+    if dosya not in _modeller:
+        yol = os.path.join(MODEL_KLASORU, dosya)
+        _modeller[dosya] = AlanModeli(yol) if os.path.exists(yol) else None
+    return _modeller[dosya]
 
 
 def alanlari_tahmin_et(referanslar: list):
-    model = alan_modeli()
-    if model is None:
+    ana = model_yukle("ana_alan_modeli.json")
+    alt = model_yukle("alan_modeli.json")
+    if ana is None and alt is None:
         return None
-    sayac, uyum, karsilastirilan = Counter(), 0, 0
+    ana_sayac, alt_sayac = Counter(), Counter()
+    uyum = {"ana": [0, 0], "alt": [0, 0]}  # [uyan, karşılaştırılan]
     for r in referanslar:
-        sinif, ad, olasilik = model.tahmin(r.get("_text") or r.get("title") or "")
-        r["field"] = ad
-        r["field_conf"] = round(olasilik, 3)
-        if sinif:
-            sayac[ad] += 1
-            if r.get("_oa_field"):
-                karsilastirilan += 1
-                uyum += int(r["_oa_field"] == sinif)
+        metin = r.get("_text") or r.get("title") or ""
+        if ana:
+            sinif, ad, olas = ana.tahmin(metin)
+            emin = sinif is not None and olas >= (ana.esik or 0)
+            r["domain"] = ad if emin else "Belirsiz"
+            r["domain_conf"] = round(olas, 3)
+            ana_sayac[r["domain"]] += 1
+            if emin and r.get("_oa_domain"):
+                uyum["ana"][1] += 1
+                uyum["ana"][0] += int(r["_oa_domain"] == sinif)
+        if alt:
+            sinif, ad, olas = alt.tahmin(metin)
+            r["field"] = ad
+            r["field_conf"] = round(olas, 3)
+            if sinif:
+                alt_sayac[ad] += 1
+                if r.get("_oa_field"):
+                    uyum["alt"][1] += 1
+                    uyum["alt"][0] += int(r["_oa_field"] == sinif)
+    oran = lambda u: round(u[0] / u[1], 3) if u[1] else None
     return {
-        "distribution": sayac.most_common(),
-        "classified": sum(sayac.values()),
-        "agreement": round(uyum / karsilastirilan, 3) if karsilastirilan else None,
-        "compared": karsilastirilan,
-        "model": model.bilgi,
+        "domains": ana_sayac.most_common(),
+        "distribution": alt_sayac.most_common(),
+        "classified": len(referanslar),
+        "domain_agreement": oran(uyum["ana"]), "domain_compared": uyum["ana"][1],
+        "agreement": oran(uyum["alt"]), "compared": uyum["alt"][1],
+        "domain_model": ana.bilgi if ana else None,
+        "model": alt.bilgi if alt else None,
     }
 
 
@@ -382,4 +402,5 @@ def analiz_et(referanslar: list) -> dict:
     for r in referanslar:  # iç alanları tarayıcıya göndermeye gerek yok
         r.pop("_text", None)
         r.pop("_oa_field", None)
+        r.pop("_oa_domain", None)
     return sonuc
