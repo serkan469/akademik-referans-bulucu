@@ -291,7 +291,8 @@
     <div class="section-title">📋 Referans Listesi</div>
     <div class="toolbar">
       <input type="text" id="refSearch" placeholder="Referanslarda ara…" oninput="filterRefs()" />
-      <button class="btn-outline" onclick="exportRefs()">⬇️ İndir</button>
+      <button class="btn-outline" onclick="exportRefs()">⬇️ İndir (TXT)</button>
+      <button class="btn-outline" onclick="exportCsv()">📊 Excel (CSV)</button>
       <button class="btn-outline" onclick="copyRefs()">📋 Kopyala</button>
     </div>
     <div id="ref-list" class="ref-list"></div>
@@ -361,6 +362,7 @@ async function onCountryChange() {
   try {
     const res = await fetch(`/api/institutions?country=${encodeURIComponent(country)}`);
     const data = await res.json();
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
     allInstitutions = data.institutions || [];
 
     // Benzersiz şehirleri al, works_count'a göre büyük olanlar öne gelsin
@@ -512,7 +514,8 @@ function renderResults(author, data) {
   document.getElementById('statWorks').textContent  = stats.total_works  ?? '—';
   document.getElementById('statRefs').textContent   = stats.total_ref_ids ?? '—';
   document.getElementById('statUnique').textContent = stats.unique_refs   ?? '—';
-  if (stats.capped) showInfo('500\'den fazla benzersiz referans bulundu. İlk 500 gösteriliyor.');
+  if (stats.capped) showInfo(`${stats.unique_refs} benzersiz referans bulundu. En çok kullanılan ${stats.shown_refs} tanesi gösteriliyor.`);
+  else if (stats.total_works === 0) showInfo('Bu akademisyenin son 1 yılda (' + (data.from_date||'') + ' sonrası) OpenAlex\'te kayıtlı eseri bulunamadı.');
 
   const worksList = document.getElementById('works-list');
   worksList.innerHTML = '';
@@ -555,6 +558,7 @@ function renderPage() {
         ${ref.year?`<span class="year">${ref.year}</span>`:''}
         ${ref.journal?`<span>${escHtml(ref.journal)}</span>`:''}
         ${extra?`<span>${escHtml(extra)}</span>`:''}
+        ${ref.used_in>1?`<span class="badge">🔁 ${ref.used_in} eserde</span>`:''}
         <span class="type-chip ${getTypeClass(ref.type)}">${getTypeLabel(ref.type)}</span>
         ${ref.is_oa?'<span class="oa-badge">🔓 Açık Erişim</span>':''}
       </div>`;
@@ -605,6 +609,16 @@ function exportRefs() {
   const a = document.createElement('a'); a.href=url; a.download='referanslar.txt'; a.click();
   URL.revokeObjectURL(url);
 }
+function exportCsv() {
+  const cols = ['No','Başlık','Yazarlar','Yıl','Dergi/Kaynak','Tür','Açık Erişim','Kaç Eserde Kullanıldı','DOI','OpenAlex ID'];
+  const q = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
+  const rows = filteredRefs.map((r,i) => [i+1, r.title, (r.authors||[]).join('; '), r.year, r.journal, getTypeLabel(r.type), r.is_oa?'Evet':'Hayır', r.used_in||1, r.doi, r.id].map(q).join(';'));
+  const csv = '\uFEFF' + [cols.map(q).join(';'), ...rows].join('\r\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='referanslar.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
 function copyRefs() {
   navigator.clipboard.writeText(buildRefText()).then(() => {
     showInfo(`${filteredRefs.length} referans panoya kopyalandı.`);
@@ -616,7 +630,7 @@ function copyRefs() {
 // YARDIMCILAR
 // ====================================================
 function getTypeClass(t) { return {article:'type-article',book:'type-book','book-chapter':'type-book-chapter'}[t]||'type-other'; }
-function getTypeLabel(t) { return {article:'Makale',book:'Kitap','book-chapter':'Kitap Bölümü',dissertation:'Tez',preprint:'Ön Baskı',review:'Derleme'}[t]||t||'Diğer'; }
+function getTypeLabel(t) { return {article:'Makale',book:'Kitap','book-chapter':'Kitap Bölümü',dissertation:'Tez',preprint:'Ön Baskı',review:'Derleme','conference-paper':'Bildiri',proceedings:'Bildiri Kitabı',dataset:'Veri Seti',report:'Rapor',editorial:'Editoryal',letter:'Mektup',erratum:'Düzeltme',other:'Diğer'}[t]||t||'Diğer'; }
 function escHtml(s) { if(s==null)return''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function truncate(s,n) { if(!s)return''; return s.length>n?s.slice(0,n)+'…':s; }
 </script>

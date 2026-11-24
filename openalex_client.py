@@ -2,92 +2,126 @@
 OpenAlex API İstemcisi
 Akademisyenlerin son 1 yılda kullandığı referansları getirir.
 """
-import requests
 import time
 from datetime import datetime, timedelta
 
+import requests
 
 BASE_URL = "https://api.openalex.org"
+OPENALEX_PREFIX = "https://openalex.org/"
 
-# Polite pool için e-posta (rate limit artırır)
-MAILTO = "your@email.com"
+
+def clean_id(value: str) -> str:
+    """'https://openalex.org/A123' -> 'A123'"""
+    return (value or "").replace(OPENALEX_PREFIX, "").strip()
 
 
 class OpenAlexClient:
-    def __init__(self, mailto: str = MAILTO):
+    def __init__(self, mailto: str = "", api_key: str = "", timeout: int = 20, max_retries: int = 3):
         self.base_url = BASE_URL
-        self.mailto = mailto
+        self.mailto = (mailto or "").strip()
+        self.api_key = (api_key or "").strip()
+        self.timeout = timeout
+        self.max_retries = max_retries
         self.session = requests.Session()
-        self.session.headers.update({
-            "User-Agent": f"AkademikReferans/1.0 (mailto:{mailto})"
-        })
+        agent = "AkademikReferansBulucu/1.1"
+        if self.mailto:
+            agent += f" (mailto:{self.mailto})"
+        self.session.headers.update({"User-Agent": agent})
 
+    # ------------------------------------------------------------------ #
+    #  TEMEL İSTEK (hata durumunda tekrar dener)                          #
+    # ------------------------------------------------------------------ #
     def _get(self, endpoint: str, params: dict = None) -> dict:
-        if params is None:
-            params = {}
-        params["mailto"] = self.mailto
+        params = dict(params or {})
+        if self.mailto:
+            params["mailto"] = self.mailto
+        if self.api_key:
+            params["api_key"] = self.api_key
         url = f"{self.base_url}/{endpoint}"
-        resp = self.session.get(url, params=params, timeout=15)
-        resp.raise_for_status()
-        return resp.json()
+
+        last_exc = None
+        for attempt in range(self.max_retries):
+            try:
+                resp = self.session.get(url, params=params, timeout=self.timeout)
+                # 429 = çok fazla istek, 5xx = sunucu hatası -> bekleyip tekrar dene
+                if resp.status_code == 429 or resp.status_code >= 500:
+                    wait = float(resp.headers.get("Retry-After", 1 + attempt * 2))
+                    last_exc = requests.HTTPError(f"HTTP {resp.status_code}", response=resp)
+                    time.sleep(min(wait, 10))
+                    continue
+                resp.raise_for_status()
+                return resp.json()
+            except (requests.ConnectionError, requests.Timeout) as exc:
+                last_exc = exc
+                time.sleep(1 + attempt * 2)
+        raise last_exc or RuntimeError("OpenAlex isteği başarısız")
+
+    def _get_all(self, endpoint: str, params: dict, max_items: int) -> list:
+        """
+        Sayfa sayfa gezerek max_items'a kadar tüm sonuçları toplar.
+        (page= ile sayfalama API anahtarı gerektirmez; cursor= gerektirir.)
+        """
+        params = dict(params)
+        per_page = 200
+        params["per_page"] = per_page
+        results = []
+        page_no = 1
+        while len(results) < max_items:
+            params["page"] = page_no
+            data = self._get(endpoint, params)
+            page = data.get("results", [])
+            results.extend(page)
+            total = (data.get("meta") or {}).get("count") or 0
+            if len(page) < per_page or len(results) >= total:
+                break
+            page_no += 1
+        return results[:max_items]
 
     # ------------------------------------------------------------------ #
     #  YAZAR ARAMA                                                         #
     # ------------------------------------------------------------------ #
     def search_authors(self, name: str, institution_id: str = "", country: str = "") -> list:
         """
-        İsme göre yazar arar. Ülke ve kurum filtresi Python tarafında uygulanır.
-        (OpenAlex author endpoint'i bazı filtreleri desteklemediği için)
+        İsme göre yazar arar. Ülke ve kurum filtresi doğrudan OpenAlex'e gönderilir,
+        böylece ilk sayfada görünmeyen yazarlar da bulunur.
         """
+        filters = []
+        if country:
+            filters.append(f"affiliations.institution.country_code:{country.upper()}")
+        if institution_id:
+            filters.append(f"affiliations.institution.id:{clean_id(institution_id)}")
+
         params = {
             "search": name,
-            "per_page": 25,
+            "per_page": 50,
+            "select": "id,display_name,works_count,cited_by_count,last_known_institutions,orcid",
         }
+        if filters:
+            params["filter"] = ",".join(filters)
 
         data = self._get("authors", params)
-        authors = data.get("results", [])
+        return [self._format_author(a) for a in data.get("results", [])]
 
-        # --- Client-side filtreleme ---
-        if country:
-            country_up = country.upper()
-            authors = [
-                a for a in authors
-                if any(
-                    (inst.get("country_code") or "").upper() == country_up
-                    for inst in (a.get("last_known_institutions") or [])
-                )
-            ]
-
-        if institution_id:
-            clean = institution_id.replace("https://openalex.org/", "")
-            authors = [
-                a for a in authors
-                if any(
-                    (inst.get("id") or "").replace("https://openalex.org/", "") == clean
-                    for inst in (a.get("last_known_institutions") or [])
-                )
-            ]
-
-        return [self._format_author(a) for a in authors]
-
-    def get_institutions_by_country(self, country_code: str) -> list:
-        """Ülkedeki kurumları works_count'a göre sıralı getirir."""
+    # ------------------------------------------------------------------ #
+    #  KURUMLAR                                                            #
+    # ------------------------------------------------------------------ #
+    def get_institutions_by_country(self, country_code: str, max_items: int = 1000) -> list:
+        """Ülkedeki kurumları works_count'a göre sıralı getirir (sayfalama ile)."""
         params = {
             "filter": f"country_code:{country_code.upper()}",
-            "per_page": 200,
             "sort": "works_count:desc",
             "select": "id,display_name,geo,works_count",
         }
-        data = self._get("institutions", params)
+        raw = self._get_all("institutions", params, max_items=max_items)
         institutions = []
-        for inst in data.get("results", []):
+        for inst in raw:
             geo = inst.get("geo") or {}
             # geo.region = il/eyalet adı (Istanbul, Ankara...)
             # geo.city   = ilçe/semt adı (Büyükçekmece, Tarsus...)
-            # Region varsa onu kullan → doğru il adı verir
             city = geo.get("region") or geo.get("city") or "Diğer"
             institutions.append({
-                "id": inst.get("id", "").replace("https://openalex.org/", ""),
+                "id": clean_id(inst.get("id")),
                 "name": inst.get("display_name", ""),
                 "city": city,
                 "works_count": inst.get("works_count", 0),
@@ -97,9 +131,9 @@ class OpenAlexClient:
     def _format_author(self, raw: dict) -> dict:
         insts = raw.get("last_known_institutions") or []
         inst_names = [i.get("display_name", "") for i in insts if i.get("display_name")]
-        country = insts[0].get("country_code", "") if insts else ""
+        country = (insts[0].get("country_code") or "") if insts else ""
         return {
-            "id": raw.get("id", "").replace("https://openalex.org/", ""),
+            "id": clean_id(raw.get("id")),
             "name": raw.get("display_name", ""),
             "works_count": raw.get("works_count", 0),
             "cited_by_count": raw.get("cited_by_count", 0),
@@ -111,24 +145,21 @@ class OpenAlexClient:
     # ------------------------------------------------------------------ #
     #  YAZARIN ESERLERİ                                                    #
     # ------------------------------------------------------------------ #
-    def get_author_works(self, author_id: str, from_date: str) -> list:
-        """
-        Belirtilen tarihten itibaren yazarın eserlerini getirir.
-        """
-        # ID normalleştir: A123456 formatında olmalı
-        aid = author_id if author_id.startswith("A") else f"A{author_id}"
+    def get_author_works(self, author_id: str, from_date: str, max_items: int = 1000) -> list:
+        """Belirtilen tarihten itibaren yazarın TÜM eserlerini getirir (sayfalama ile)."""
+        aid = clean_id(author_id)
+        if not aid.upper().startswith("A"):
+            aid = f"A{aid}"
 
         params = {
             "filter": f"authorships.author.id:{aid},from_publication_date:{from_date}",
-            "per_page": 50,
+            "sort": "publication_date:desc",
             "select": (
                 "id,title,publication_year,publication_date,"
                 "referenced_works,type,primary_location,doi,authorships"
             ),
         }
-
-        data = self._get("works", params)
-        return data.get("results", [])
+        return self._get_all("works", params, max_items=max_items)
 
     # ------------------------------------------------------------------ #
     #  REFERANS DETAYLARI                                                  #
@@ -136,34 +167,32 @@ class OpenAlexClient:
     def get_works_by_ids(self, work_ids: list, chunk_size: int = 50) -> list:
         """
         OpenAlex ID listesi alır, referans detaylarını toplu sorgular.
+        Sonuçlar gönderilen ID sırasıyla döner.
         """
         if not work_ids:
             return []
 
-        # URL prefix'ini temizle
-        clean = [wid.replace("https://openalex.org/", "") for wid in work_ids]
-
-        all_results = []
+        clean = [clean_id(wid) for wid in work_ids]
+        by_id = {}
         for i in range(0, len(clean), chunk_size):
-            chunk = clean[i : i + chunk_size]
-            ids_filter = "|".join(chunk)
+            chunk = clean[i: i + chunk_size]
             params = {
-                "filter": f"openalex:{ids_filter}",
+                "filter": f"openalex:{'|'.join(chunk)}",
                 "per_page": chunk_size,
                 "select": (
                     "id,title,publication_year,authorships,"
-                    "primary_location,type,doi,biblio"
+                    "primary_location,type,doi,biblio,open_access"
                 ),
             }
             try:
                 data = self._get("works", params)
-                all_results.extend(data.get("results", []))
+                for w in data.get("results", []):
+                    by_id[clean_id(w.get("id"))] = w
             except Exception as exc:
-                print(f"[WARN] Chunk fetch error: {exc}")
-            # Polite rate limiting
-            time.sleep(0.12)
+                print(f"[UYARI] Referans grubu alınamadı: {exc}")
+            time.sleep(0.12)  # OpenAlex'e nazik davran
 
-        return [self._format_reference(w) for w in all_results]
+        return [self._format_reference(by_id[w]) for w in clean if w in by_id]
 
     def _format_reference(self, raw: dict) -> dict:
         authorships = raw.get("authorships") or []
@@ -178,8 +207,8 @@ class OpenAlexClient:
         location = raw.get("primary_location") or {}
         source = location.get("source") or {}
         biblio = raw.get("biblio") or {}
+        oa = raw.get("open_access") or {}
 
-        # Sayfa aralığı
         pages = ""
         if biblio.get("first_page"):
             pages = biblio["first_page"]
@@ -187,7 +216,7 @@ class OpenAlexClient:
                 pages += f"–{biblio['last_page']}"
 
         return {
-            "id": raw.get("id", "").replace("https://openalex.org/", ""),
+            "id": clean_id(raw.get("id")),
             "title": raw.get("title") or "Başlıksız",
             "year": raw.get("publication_year") or "",
             "authors": authors,
@@ -197,7 +226,7 @@ class OpenAlexClient:
             "volume": biblio.get("volume") or "",
             "issue": biblio.get("issue") or "",
             "pages": pages,
-            "is_oa": location.get("is_oa", False),
+            "is_oa": bool(oa.get("is_oa", location.get("is_oa", False))),
         }
 
 

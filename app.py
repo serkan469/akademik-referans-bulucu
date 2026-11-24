@@ -1,18 +1,38 @@
 """
 Akademik Referans Bulucu - Flask Uygulaması
-Kullanım: python app.py
+
+Çalıştırma:
+    Windows      : baslat.bat dosyasına çift tıklayın
+    macOS / Linux: ./baslat.sh
+    Elle         : python app.py   -> tarayıcıda http://127.0.0.1:5000 açılır
 """
-from flask import Flask, render_template, request, jsonify
+import os
+import threading
+import webbrowser
+from collections import Counter
+
+from flask import Flask, jsonify, render_template, request
+
 from openalex_client import OpenAlexClient, one_year_ago
 
 # ============================================================
-# ⚙️  AYARLAR — Buraya kendi e-posta adresinizi yazın
+# ⚙️  AYARLAR
 # ============================================================
-MAILTO = "ornek@gmail.com"   # <-- DEĞİŞTİRİN
+# OpenAlex'e kendinizi tanıtmak için e-posta (zorunlu değil, ama
+# yazarsanız istekler daha hızlı/stabil "polite pool"dan karşılanır).
+# Buraya yazabilir ya da OPENALEX_MAILTO ortam değişkeni ile verebilirsiniz.
+MAILTO = os.environ.get("OPENALEX_MAILTO", "")
+# İsteğe bağlı OpenAlex API anahtarı (yoksa boş bırakın)
+API_KEY = os.environ.get("OPENALEX_API_KEY", "")
+
+HOST = os.environ.get("HOST", "127.0.0.1")   # Sadece bu bilgisayardan erişim
+PORT = int(os.environ.get("PORT", "5000"))
+MAX_REFERENCES = int(os.environ.get("MAX_REFERENCES", "1000"))
 # ============================================================
 
 app = Flask(__name__)
-client = OpenAlexClient(mailto=MAILTO)
+app.json.ensure_ascii = False
+client = OpenAlexClient(mailto=MAILTO, api_key=API_KEY)
 _institutions_cache: dict = {}
 
 
@@ -35,10 +55,9 @@ def api_institutions():
 
     if country not in _institutions_cache:
         try:
-            institutions = client.get_institutions_by_country(country)
-            _institutions_cache[country] = institutions
+            _institutions_cache[country] = client.get_institutions_by_country(country)
         except Exception as exc:
-            return jsonify({"error": f"Kurum listesi alınamadı: {str(exc)}"}), 502
+            return jsonify({"error": f"Kurum listesi alınamadı: {exc}"}), 502
 
     return jsonify({"institutions": _institutions_cache[country]})
 
@@ -59,7 +78,7 @@ def api_search():
         authors = client.search_authors(name, institution_id=institution_id, country=country)
         return jsonify({"authors": authors, "count": len(authors)})
     except Exception as exc:
-        return jsonify({"error": f"OpenAlex erişim hatası: {str(exc)}"}), 502
+        return jsonify({"error": f"OpenAlex erişim hatası: {exc}"}), 502
 
 
 # ------------------------------------------------------------------ #
@@ -74,66 +93,82 @@ def api_references():
     from_date = one_year_ago()
 
     try:
-        # 1) Son 1 yıldaki eserleri çek
+        # 1) Son 1 yıldaki eserlerin tamamını çek
         works = client.get_author_works(author_id, from_date=from_date)
 
         if not works:
             return jsonify({
                 "works": [],
                 "references": [],
-                "stats": {"total_works": 0, "total_ref_ids": 0, "unique_refs": 0},
+                "stats": {"total_works": 0, "total_ref_ids": 0, "unique_refs": 0, "capped": False},
                 "from_date": from_date,
             })
 
-        # 2) Tüm referenced_works ID'lerini topla
-        all_ref_ids = []
+        # 2) Tüm referansları topla ve her birinin kaç eserde geçtiğini say
+        usage = Counter()
         work_summaries = []
         for w in works:
-            ref_ids = w.get("referenced_works") or []
-            all_ref_ids.extend(ref_ids)
+            ref_ids = list(dict.fromkeys(w.get("referenced_works") or []))  # eser içi tekrarları at
+            usage.update(ref_ids)
 
-            # Eser özeti
             authors = w.get("authorships") or []
-            author_names = [
-                a.get("author", {}).get("display_name", "")
-                for a in authors[:3]
-            ]
             loc = w.get("primary_location") or {}
             src = loc.get("source") or {}
             work_summaries.append({
                 "id": (w.get("id") or "").replace("https://openalex.org/", ""),
                 "title": w.get("title") or "Başlıksız",
                 "year": w.get("publication_year") or "",
+                "date": w.get("publication_date") or "",
                 "type": w.get("type") or "",
                 "journal": src.get("display_name") or "",
                 "doi": w.get("doi") or "",
                 "ref_count": len(ref_ids),
-                "authors": author_names,
+                "authors": [a.get("author", {}).get("display_name", "") for a in authors[:3]],
             })
 
-        # 3) Tekrar edenleri kaldır (maks 500 ile sınırla)
-        unique_ids = list(set(all_ref_ids))
-        total_ref_ids = len(unique_ids)
-        capped = unique_ids[:500]  # Çok büyük listelerde kap
+        # 3) En çok kullanılan referanslar önce gelecek şekilde sırala.
+        #    (Eşitlikte ID'ye göre sıralanır, böylece sonuç her seferinde aynı olur.)
+        ordered = sorted(usage.items(), key=lambda kv: (-kv[1], kv[0]))
+        total_unique = len(ordered)
+        capped_ids = [rid for rid, _ in ordered[:MAX_REFERENCES]]
 
-        # 4) Referans detaylarını çek
-        references = client.get_works_by_ids(capped)
+        # 4) Referans detaylarını çek ve kullanım sayısını ekle
+        references = client.get_works_by_ids(capped_ids)
+        for ref in references:
+            ref["used_in"] = usage.get(f"https://openalex.org/{ref['id']}", 0)
 
         return jsonify({
             "works": work_summaries,
             "references": references,
             "stats": {
                 "total_works": len(works),
-                "total_ref_ids": total_ref_ids,
-                "unique_refs": len(references),
-                "capped": total_ref_ids > 500,
+                "total_ref_ids": sum(usage.values()),
+                "unique_refs": total_unique,
+                "shown_refs": len(references),
+                "capped": total_unique > MAX_REFERENCES,
+                "max_refs": MAX_REFERENCES,
             },
             "from_date": from_date,
         })
 
     except Exception as exc:
-        return jsonify({"error": f"Referans alınamadı: {str(exc)}"}), 502
+        return jsonify({"error": f"Referans alınamadı: {exc}"}), 502
+
+
+def _open_browser(url: str) -> None:
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    url = f"http://127.0.0.1:{PORT}"
+    print("=" * 60)
+    print(" Akademik Referans Bulucu çalışıyor")
+    print(f" Tarayıcıda açın: {url}")
+    print(" Kapatmak için bu pencerede Ctrl+C'ye basın.")
+    print("=" * 60)
+    if os.environ.get("NO_BROWSER") != "1":
+        threading.Timer(1.2, _open_browser, args=(url,)).start()
+    app.run(host=HOST, port=PORT, debug=False)
