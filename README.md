@@ -1,12 +1,28 @@
 # Akademik Referans Bulucu
 
-Bir akademisyenin **son 1 yılda yayımladığı eserlerde kullandığı kaynakları** (referansları)
+Bir akademisyenin **seçilen dönemde (varsayılan son 1 yıl) yayımladığı eserlerde kullandığı kaynakları** (referansları)
 [OpenAlex](https://openalex.org) açık bilimsel veri tabanından çeken bir web uygulaması.
 
 - İsme göre akademisyen arama (isteğe bağlı ülke → şehir → kurum filtresi)
-- Son 1 yıldaki tüm eserleri ve bu eserlerin referans listelerini toplama
+- Seçilen dönemdeki tüm eserleri ve bu eserlerin referans listelerini toplama
 - Referansları **kaç eserde kullanıldığına** göre sıralama
+- Dönem seçimi: son 3 ay, 6 ay, 1 yıl, 2 yıl veya 5 yıl
+- **Yapay zekâ ile konu kümeleri:** referans başlıkları otomatik olarak konulara ayrılır
+- **Benzer kaynak önerisi:** her referans için aynı konudaki en benzer kaynaklar
+- Sayısal özet: kaynak yaşı, yıl dağılımı grafiği, açık erişim oranı, en çok başvurulan dergi ve yazarlar
 - Sonuçları TXT veya **Excel'de açılan CSV** olarak indirme
+
+## Yapay zekâ nasıl çalışıyor?
+
+`yz_analiz.py` dosyası, hiçbir ek kütüphane ya da API anahtarı kullanmadan bilgisayarınızda çalışır:
+
+1. **Ön işleme:** Başlıklar küçük harfe çevrilir, kelimelere ayrılır; "the", "ve", "bir" gibi etkisiz kelimeler atılır.
+2. **TF-IDF:** Her başlık, kelimelerin ne kadar ayırt edici olduğuna göre ağırlıklandırılmış bir sayı vektörüne dönüşür.
+3. **K-Means kümeleme:** Benzer vektörler aynı gruba toplanır (gözetimsiz öğrenme, kosinüs benzerliği, k-means++ başlangıcı).
+4. **Siluet skoru:** 2–8 arası küme sayıları denenir, en tutarlı gruplamayı veren seçilir.
+5. **Benzerlik önerisi:** Her kaynak için aynı kümedeki en benzer 3 kaynak bulunur.
+
+Rastgelelik tohumu sabit olduğundan aynı veri her zaman aynı sonucu verir.
 
 ## Kurulum ve çalıştırma
 
@@ -59,6 +75,7 @@ Windows örneği: `set OPENALEX_MAILTO=adiniz@ornek.com` yazıp ardından `basla
 
 ```
 app.py               Flask sunucusu ve API uç noktaları
+yz_analiz.py         Yapay zekâ: TF-IDF + K-Means konu kümeleme, istatistikler
 openalex_client.py   OpenAlex API istemcisi (sayfalama, tekrar deneme)
 templates/index.html Arayüz
 baslat.bat / .sh     Tek tıkla kurulum ve çalıştırma

@@ -231,7 +231,11 @@ class OpenAlexClient:
 
 
 # ------------------------------------------------------------------ #
-#  Yardımcı: Son 1 yılın başlangıç tarihi                             #
+#  Yardımcı: N gün önceki tarih                                      #
 # ------------------------------------------------------------------ #
+def days_ago(days: int = 365) -> str:
+    return (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
+
+
 def one_year_ago() -> str:
-    return (datetime.now() - timedelta(days=365)).strftime("%Y-%m-%d")
+    return days_ago(365)

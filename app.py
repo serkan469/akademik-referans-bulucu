@@ -13,7 +13,8 @@ from collections import Counter
 
 from flask import Flask, jsonify, render_template, request
 
-from openalex_client import OpenAlexClient, one_year_ago
+from openalex_client import OpenAlexClient, days_ago
+from yz_analiz import analiz_et
 
 # ============================================================
 # ⚙️  AYARLAR
@@ -90,10 +91,15 @@ def api_references():
     if not author_id:
         return jsonify({"error": "Yazar ID gerekli."}), 400
 
-    from_date = one_year_ago()
+    try:
+        days = int(request.args.get("days", "365"))
+    except ValueError:
+        days = 365
+    days = max(30, min(days, 3650))  # 1 ay ile 10 yıl arası
+    from_date = days_ago(days)
 
     try:
-        # 1) Son 1 yıldaki eserlerin tamamını çek
+        # 1) Seçilen dönemdeki eserlerin tamamını çek
         works = client.get_author_works(author_id, from_date=from_date)
 
         if not works:
@@ -101,7 +107,9 @@ def api_references():
                 "works": [],
                 "references": [],
                 "stats": {"total_works": 0, "total_ref_ids": 0, "unique_refs": 0, "capped": False},
+                "analysis": None,
                 "from_date": from_date,
+                "days": days,
             })
 
         # 2) Tüm referansları topla ve her birinin kaç eserde geçtiğini say
@@ -148,7 +156,9 @@ def api_references():
                 "capped": total_unique > MAX_REFERENCES,
                 "max_refs": MAX_REFERENCES,
             },
+            "analysis": analiz_et(references),
             "from_date": from_date,
+            "days": days,
         })
 
     except Exception as exc:

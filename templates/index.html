@@ -5,634 +5,906 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Akademik Referans Bulucu</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" />
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  :root {
-    --primary: #1e3a5f; --primary-light: #2a5298; --accent: #e8a020; --accent-light: #f5c842;
-    --bg: #f4f6fb; --card: #ffffff; --border: #dde3ef; --text: #1a2535; --text-muted: #6b7c99;
-    --tag-bg: #eef2fb; --shadow: 0 2px 12px rgba(30,58,95,0.09); --radius: 12px;
+/* ================================================================
+   RENK VE YAZI TOKENLARI  (açık: kâğıt / koyu: gece okuma)
+   ================================================================ */
+:root {
+  color-scheme: light;
+  --paper: #f6f1e7;
+  --paper-2: #efe8da;
+  --ink: #1d1b16;
+  --ink-2: #4a4538;
+  --muted: #7a7262;
+  --rule: #d6ccb8;
+  --rule-strong: #1d1b16;
+  --accent: #8a2b1d;
+  --accent-soft: #f0ddd3;
+  --mark: #8a2b1d;
+  --k1:#2a78d6; --k2:#eb6834; --k3:#1baf7a; --k4:#eda100;
+  --k5:#e87ba4; --k6:#008300; --k7:#6250d6; --k8:#e34948;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --text: "Source Serif 4", Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #1b1a17; --paper-2: #24221e; --ink: #ece6da; --ink-2: #c9c1b1;
+    --muted: #9b927f; --rule: #3a372f; --rule-strong: #ece6da;
+    --accent: #e0806c; --accent-soft: #3a2621; --mark: #e0806c;
+    --k1:#3987e5; --k2:#d95926; --k3:#199e70; --k4:#c98500;
+    --k5:#d55181; --k6:#0ca30c; --k7:#9085e9; --k8:#e66767;
   }
-  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #1b1a17; --paper-2: #24221e; --ink: #ece6da; --ink-2: #c9c1b1;
+  --muted: #9b927f; --rule: #3a372f; --rule-strong: #ece6da;
+  --accent: #e0806c; --accent-soft: #3a2621; --mark: #e0806c;
+  --k1:#3987e5; --k2:#d95926; --k3:#199e70; --k4:#c98500;
+  --k5:#d55181; --k6:#0ca30c; --k7:#9085e9; --k8:#e66767;
+}
 
-  /* HEADER */
-  header { background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%); color:#fff; padding:36px 24px 32px; text-align:center; }
-  header .logo { font-size:2rem; margin-bottom:6px; }
-  header h1 { font-size:1.75rem; font-weight:700; letter-spacing:-.5px; }
-  header p { font-size:.95rem; opacity:.8; margin-top:6px; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--text); font-size: 17px; line-height: 1.55;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+}
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+button, input, select { font: inherit; color: inherit; }
+.num { font-variant-numeric: lining-nums tabular-nums; }
+.smallcaps { font-variant-caps: all-small-caps; letter-spacing: .06em; }
 
-  /* MAIN */
-  main { flex:1; max-width:900px; width:100%; margin:0 auto; padding:32px 20px 60px; }
+.page { max-width: 1060px; margin: 0 auto; padding: 0 28px 80px; }
 
-  /* SEARCH CARD */
-  .search-card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:28px 28px 24px; margin-bottom:24px; }
-  .search-card > label { display:block; font-size:.82rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); margin-bottom:7px; }
-  .search-row { display:flex; gap:10px; margin-bottom:14px; }
-  .search-row input { flex:1; padding:12px 16px; font-size:1rem; border:1.5px solid var(--border); border-radius:8px; outline:none; transition:border-color .2s; font-family:inherit; }
-  .search-row input:focus { border-color:var(--primary-light); }
-  .btn-search { padding:12px 26px; background:linear-gradient(135deg,var(--primary) 0%,var(--primary-light) 100%); color:#fff; border:none; border-radius:8px; font-size:1rem; font-weight:600; cursor:pointer; transition:opacity .2s; white-space:nowrap; font-family:inherit; }
-  .btn-search:hover { opacity:.88; }
-  .btn-search:disabled { opacity:.5; cursor:not-allowed; }
+/* ================= MASTHEAD ================= */
+.masthead { border-bottom: 3px double var(--rule-strong); padding: 26px 0 18px; text-align: center; }
+.masthead .meta { display: flex; justify-content: space-between; gap: 12px; font-size: .78rem; color: var(--muted);
+  border-bottom: 1px solid var(--rule); padding-bottom: 8px; margin-bottom: 18px; }
+.masthead h1 { font-family: var(--display); font-weight: 800; font-size: clamp(2.1rem, 6vw, 3.7rem);
+  letter-spacing: -.02em; line-height: 1.02; font-variation-settings: "opsz" 144; }
+.masthead .tagline { font-style: italic; color: var(--ink-2); margin-top: 10px; font-size: 1.02rem; }
 
-  /* FILTER TOGGLE */
-  .filter-toggle { display:inline-flex; align-items:center; gap:6px; font-size:.85rem; color:var(--primary-light); cursor:pointer; background:none; border:none; font-family:inherit; font-weight:500; padding:0; }
-  .filter-toggle:hover { text-decoration:underline; }
+/* ================= SORGU ================= */
+.query { display: grid; grid-template-columns: 1fr auto; gap: 18px 28px; align-items: end;
+  padding: 26px 0 22px; border-bottom: 1px solid var(--rule); }
+.field label { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 4px; }
+.field input[type=text], .field select {
+  width: 100%; background: transparent; border: 0; border-bottom: 1.5px solid var(--ink);
+  padding: 6px 2px 7px; font-size: 1.15rem; outline: none; border-radius: 0; appearance: none;
+}
+.field input[type=text] { font-family: var(--display); font-size: 1.5rem; }
+.field input:focus, .field select:focus { border-bottom-color: var(--accent); }
+.field select { cursor: pointer; padding-right: 18px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 6px center, right 1px center; background-size: 5px 5px; background-repeat: no-repeat; }
+.field select:disabled { opacity: .45; cursor: not-allowed; }
+.query-row { display: grid; grid-template-columns: 1fr 170px; gap: 22px; }
+.btn { border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); padding: 10px 22px;
+  font-family: var(--display); font-weight: 600; font-size: 1rem; cursor: pointer; letter-spacing: .01em; }
+.btn:hover { background: var(--accent); border-color: var(--accent); }
+.btn:disabled { opacity: .5; cursor: progress; }
+.btn-ghost { border: 1px solid var(--rule); background: transparent; color: var(--ink); padding: 6px 12px;
+  font-size: .85rem; cursor: pointer; }
+.btn-ghost:hover { border-color: var(--ink); }
+.linkish { background: none; border: 0; color: var(--accent); cursor: pointer; font-style: italic; font-size: .92rem; padding: 0; }
+.filters { grid-column: 1 / -1; display: none; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.filters.open { display: grid; }
+.hint { font-size: .78rem; color: var(--muted); font-style: italic; margin-top: 4px; min-height: 1em; }
 
-  /* FILTER PANEL */
-  .filter-panel { display:none; margin-top:16px; border-top:1.5px solid var(--border); padding-top:16px; animation:fadeIn .2s ease; }
-  .filter-panel.open { display:block; }
-  .filter-step { margin-bottom:14px; }
-  .filter-step label { display:block; font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); margin-bottom:6px; }
-  .filter-select {
-    width:100%; padding:10px 14px; font-size:.93rem; border:1.5px solid var(--border);
-    border-radius:8px; outline:none; font-family:inherit; background:#fff; color:var(--text);
-    cursor:pointer; transition:border-color .2s; appearance:none;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7c99' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-repeat:no-repeat; background-position:right 14px center; padding-right:36px;
-  }
-  .filter-select:focus { border-color:var(--primary-light); }
-  .filter-select:disabled { background-color:#f8f9fc; color:var(--text-muted); cursor:not-allowed; }
-  .loading-hint { font-size:.78rem; color:var(--accent); margin-top:5px; display:none; }
-  .loading-hint.show { display:block; }
+/* ================= DURUM ================= */
+.notice { margin: 22px 0 0; padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft);
+  font-size: .95rem; display: none; }
+.notice.show { display: block; }
+.notice.info { border-left-color: var(--muted); background: var(--paper-2); }
+.loading { display: none; text-align: center; padding: 56px 0; color: var(--ink-2); font-style: italic; }
+.loading.show { display: block; }
+.loading .dots::after { content: "…"; animation: dots 1.2s steps(4) infinite; display: inline-block; width: 1.2em; text-align: left; overflow: hidden; vertical-align: bottom; }
+@keyframes dots { 0% { width: 0 } 100% { width: 1.2em } }
 
-  /* ALERTS */
-  .alert { padding:14px 18px; border-radius:8px; margin-bottom:20px; font-size:.9rem; display:none; align-items:center; gap:10px; }
-  .alert.show { display:flex; }
-  .alert-error { background:#fdecea; color:#c62828; border-left:4px solid #c62828; }
-  .alert-info  { background:#e3f2fd; color:#01579b; border-left:4px solid #01579b; }
+/* ================= YAZAR SEÇİMİ ================= */
+.section-head { display: flex; align-items: baseline; gap: 14px; margin: 38px 0 6px; }
+.section-head h2 { font-family: var(--display); font-weight: 600; font-size: 1.45rem; }
+.section-head .count { color: var(--muted); font-style: italic; }
+.candidates { width: 100%; border-collapse: collapse; border-top: 1.5px solid var(--ink); }
+.candidates td { padding: 14px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.candidates tr:hover td { background: var(--paper-2); }
+.candidates .name { font-family: var(--display); font-size: 1.15rem; font-weight: 600; }
+.candidates .inst { color: var(--ink-2); font-size: .92rem; font-style: italic; }
+.candidates .figs { color: var(--muted); font-size: .85rem; white-space: nowrap; text-align: right; }
+.candidates .act { width: 1%; white-space: nowrap; text-align: right; }
 
-  /* SPINNER */
-  .spinner-wrap { display:none; flex-direction:column; align-items:center; padding:48px 0; gap:16px; }
-  .spinner-wrap.show { display:flex; }
-  .spinner { width:44px; height:44px; border:4px solid var(--border); border-top-color:var(--primary-light); border-radius:50%; animation:spin .8s linear infinite; }
-  .spinner-label { font-size:.9rem; color:var(--text-muted); font-weight:500; }
+/* ================= MAKALE (SONUÇ) ================= */
+.article { display: none; padding-top: 34px; }
+.article.show { display: block; }
+.kicker { color: var(--accent); font-size: .8rem; }
+.article h2.title { font-family: var(--display); font-weight: 800; font-size: clamp(1.8rem, 4.4vw, 2.8rem);
+  line-height: 1.08; letter-spacing: -.015em; margin: 6px 0 10px; font-variation-settings: "opsz" 120; }
+.byline { color: var(--ink-2); font-style: italic; border-bottom: 1px solid var(--rule); padding-bottom: 14px; }
+.byline a { font-style: normal; }
 
-  /* AUTHOR CARDS */
-  #authors-section h2, #results-section h2 { font-size:1.1rem; font-weight:700; margin-bottom:16px; color:var(--primary); display:flex; align-items:center; gap:8px; }
-  #authors-section h2::before { content:"👤"; }
-  #results-section h2::before { content:"📚"; }
-  .author-card { background:var(--card); border:1.5px solid var(--border); border-radius:var(--radius); padding:18px 20px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
-  .author-card:hover { border-color:var(--primary-light); box-shadow:0 4px 18px rgba(30,58,95,.13); }
-  .author-info h3 { font-size:1rem; font-weight:600; margin-bottom:4px; }
-  .author-info p  { font-size:.84rem; color:var(--text-muted); }
-  .author-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
-  .badge { font-size:.75rem; font-weight:500; padding:3px 10px; border-radius:20px; background:var(--tag-bg); color:var(--primary); }
-  .badge.country { background:#fff8e1; color:#795548; }
-  .btn-select { padding:9px 20px; background:var(--accent); color:#fff; border:none; border-radius:8px; font-size:.88rem; font-weight:600; cursor:pointer; white-space:nowrap; font-family:inherit; transition:background .2s; flex-shrink:0; }
-  .btn-select:hover { background:var(--accent-light); }
+.abstract { display: grid; grid-template-columns: 130px 1fr; gap: 22px; padding: 22px 0; border-bottom: 1px solid var(--rule); }
+.abstract h3 { font-family: var(--display); font-size: 1rem; font-weight: 600; }
+.abstract p { text-align: justify; hyphens: auto; }
+.abstract p::first-letter { font-family: var(--display); font-weight: 800; float: left; font-size: 3.2em; line-height: .82; padding: 4px 8px 0 0; color: var(--accent); }
 
-  /* STATS */
-  .stats-bar { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
-  .stat-box { flex:1; min-width:120px; background:var(--card); border:1.5px solid var(--border); border-radius:10px; padding:14px 18px; text-align:center; }
-  .stat-box .stat-num { font-size:1.7rem; font-weight:700; color:var(--primary-light); line-height:1; }
-  .stat-box .stat-lbl { font-size:.75rem; color:var(--text-muted); margin-top:4px; font-weight:500; }
+.figures-row { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1.5px solid var(--ink); }
+.figure-num { padding: 18px 12px 16px; border-right: 1px solid var(--rule); }
+.figure-num:last-child { border-right: 0; }
+.figure-num .v { font-family: var(--display); font-weight: 600; font-size: 2.1rem; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.figure-num .l { font-size: .8rem; color: var(--muted); margin-top: 6px; line-height: 1.3; }
 
-  /* WORKS */
-  .section-title { font-size:.95rem; font-weight:700; color:var(--primary); margin:20px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--border); }
-  .work-pill { display:inline-flex; align-items:center; gap:6px; background:var(--tag-bg); border:1px solid var(--border); border-radius:20px; padding:4px 12px 4px 8px; font-size:.8rem; color:var(--primary); margin:0 6px 8px 0; }
-  .work-pill a { color:inherit; text-decoration:none; font-weight:500; }
-  .work-pill a:hover { text-decoration:underline; }
-  .work-pill .ref-count { background:var(--primary); color:#fff; border-radius:20px; padding:1px 7px; font-size:.72rem; font-weight:600; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+figure, .tablebox { margin: 30px 0 0; }
+figcaption, .caption { font-size: .88rem; color: var(--ink-2); margin-top: 8px; line-height: 1.45; }
+figcaption b, .caption b { font-family: var(--display); color: var(--ink); }
+.fig-title { font-family: var(--display); font-weight: 600; font-size: 1.05rem; border-top: 1.5px solid var(--ink); padding-top: 8px; margin-bottom: 10px; }
+.chart { width: 100%; display: block; overflow: visible; }
+.chart text { font-family: var(--text); fill: var(--muted); font-size: 11px; font-variant-numeric: lining-nums tabular-nums; }
+.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.chart .base { stroke: var(--ink); stroke-width: 1; }
+.chart .bar { fill: var(--mark); }
+.chart .bar.dim { opacity: .35; }
+.chart .hit { fill: transparent; cursor: default; }
+.chart .hit:hover + .bar, .chart .bar.hover { opacity: .75; }
+.chart .valuelabel { fill: var(--ink); font-size: 11.5px; }
 
-  /* TOOLBAR */
-  .toolbar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
-  .toolbar input { flex:1; padding:9px 14px; border:1.5px solid var(--border); border-radius:8px; font-size:.9rem; font-family:inherit; outline:none; min-width:180px; }
-  .toolbar input:focus { border-color:var(--primary-light); }
-  .btn-outline { padding:9px 16px; border:1.5px solid var(--primary-light); color:var(--primary-light); background:#fff; border-radius:8px; font-size:.85rem; font-weight:600; cursor:pointer; font-family:inherit; transition:background .2s,color .2s; white-space:nowrap; }
-  .btn-outline:hover { background:var(--primary-light); color:#fff; }
+/* Konu kümeleri */
+.topics { list-style: none; }
+.topic { display: grid; grid-template-columns: 34px minmax(0, 1fr) 46%; align-items: center; gap: 10px;
+  padding: 7px 4px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.topic:hover { background: var(--paper-2); }
+.topic.active { background: var(--paper-2); box-shadow: inset 3px 0 0 var(--ink); }
+.ktag { display: inline-flex; align-items: center; gap: 5px; font-size: .78rem; font-variant-numeric: lining-nums; color: var(--ink); white-space: nowrap; }
+.ktag i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+.topic .kw { font-size: .93rem; line-height: 1.3; }
+.topic .kw small { display: block; color: var(--muted); font-size: .78rem; font-style: italic; }
+.topic .barwrap { position: relative; height: 16px; display: flex; align-items: center; gap: 8px; }
+.topic .barwrap span.b { height: 14px; border-radius: 0 4px 4px 0; min-width: 2px; }
+.topic .barwrap span.t { font-size: .8rem; color: var(--ink-2); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 
-  /* REFERENCES */
-  .ref-list { display:flex; flex-direction:column; gap:10px; }
-  .ref-item { background:var(--card); border:1.5px solid var(--border); border-radius:10px; padding:16px 18px; transition:border-color .15s; }
-  .ref-item:hover { border-color:#aab8d4; }
-  .ref-num { display:inline-block; font-size:.72rem; font-weight:700; color:var(--text-muted); background:var(--tag-bg); border-radius:4px; padding:1px 7px; margin-bottom:7px; }
-  .ref-title { font-size:.97rem; font-weight:600; color:var(--text); margin-bottom:5px; line-height:1.4; }
-  .ref-title a { color:var(--primary-light); text-decoration:none; }
-  .ref-title a:hover { text-decoration:underline; }
-  .ref-meta { font-size:.82rem; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:10px; margin-top:6px; align-items:center; }
-  .ref-meta .authors { font-style:italic; }
-  .ref-meta .year { font-weight:700; color:var(--primary); }
-  .type-chip { font-size:.7rem; font-weight:600; padding:2px 9px; border-radius:20px; text-transform:uppercase; letter-spacing:.04em; }
-  .type-article { background:#e3f2fd; color:#01579b; }
-  .type-book { background:#fff3e0; color:#e65100; }
-  .type-book-chapter { background:#fff8e1; color:#795548; }
-  .type-other { background:#f3e5f5; color:#6a1b9a; }
-  .oa-badge { font-size:.7rem; background:#e8f5e9; color:#2e7d32; border-radius:20px; padding:2px 9px; font-weight:600; }
+table.data { width: 100%; border-collapse: collapse; font-size: .9rem; }
+table.data th { text-align: left; font-weight: 600; font-size: .78rem; color: var(--muted); border-bottom: 1px solid var(--ink); padding: 4px 6px; }
+table.data td { border-bottom: 1px solid var(--rule); padding: 6px; vertical-align: top; }
+table.data td.n { text-align: right; font-variant-numeric: lining-nums tabular-nums; width: 1%; white-space: nowrap; }
+table.data tr:last-child td { border-bottom: 1.5px solid var(--ink); }
 
-  /* PAGINATION */
-  .pagination { display:flex; justify-content:center; gap:8px; margin-top:20px; }
-  .page-btn { padding:7px 14px; border:1.5px solid var(--border); border-radius:8px; background:#fff; color:var(--primary); font-family:inherit; font-size:.85rem; font-weight:600; cursor:pointer; transition:background .2s,color .2s; }
-  .page-btn:hover,.page-btn.active { background:var(--primary-light); color:#fff; border-color:var(--primary-light); }
-  .page-btn:disabled { opacity:.4; cursor:not-allowed; }
+.works { list-style: none; counter-reset: w; columns: 2; column-gap: 40px; }
+.works li { break-inside: avoid; padding: 6px 0 6px 28px; position: relative; font-size: .93rem; border-bottom: 1px dotted var(--rule); }
+.works li::before { counter-increment: w; content: counter(w) "."; position: absolute; left: 0; color: var(--muted); font-variant-numeric: lining-nums; }
+.works .wm { color: var(--muted); font-size: .8rem; }
 
-  /* FOOTER */
-  footer { background:var(--primary); color:rgba(255,255,255,.65); text-align:center; font-size:.8rem; padding:14px; }
-  footer a { color:rgba(255,255,255,.8); text-decoration:none; }
-  footer a:hover { color:#fff; }
+/* ================= KAYNAKÇA ================= */
+.biblio-head { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 18px; margin: 44px 0 6px; border-top: 3px double var(--rule-strong); padding-top: 14px; }
+.biblio-head h3 { font-family: var(--display); font-weight: 800; font-size: 1.7rem; margin-right: auto; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 14px; }
+.toolbar input[type=search] { flex: 1; min-width: 200px; background: transparent; border: 0; border-bottom: 1px solid var(--ink); padding: 6px 2px; outline: none; font-style: italic; }
+.toolbar select { background: transparent; border: 1px solid var(--rule); padding: 5px 8px; font-size: .85rem; }
+.active-filter { font-size: .88rem; color: var(--ink-2); font-style: italic; display: none; }
+.active-filter.show { display: block; }
+.refs { list-style: none; }
+.ref { display: grid; grid-template-columns: 52px 1fr; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.ref .no { color: var(--muted); font-size: .85rem; padding-top: 3px; font-variant-numeric: lining-nums tabular-nums; }
+.ref .cite { text-indent: -1.4em; padding-left: 1.4em; }
+.ref .cite .t { font-weight: 600; }
+.ref .cite em { font-style: italic; }
+.ref .tags { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: .8rem; color: var(--muted); }
+.ref .tags .used { color: var(--accent); font-weight: 600; }
+.ref details { margin-top: 6px; font-size: .86rem; }
+.ref summary { cursor: pointer; color: var(--ink-2); font-style: italic; }
+.ref details ul { list-style: none; margin: 6px 0 0 0; border-left: 2px solid var(--rule); padding-left: 12px; }
+.ref details li { margin: 3px 0; }
+.ref.flash { animation: flash 1.6s ease; }
+@keyframes flash { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
+.pager { display: flex; justify-content: center; gap: 6px; margin-top: 22px; flex-wrap: wrap; }
+.pager button { border: 1px solid var(--rule); background: transparent; padding: 4px 11px; cursor: pointer; font-variant-numeric: lining-nums; }
+.pager button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.pager button:disabled { opacity: .35; cursor: default; }
 
-  @keyframes spin { to { transform:rotate(360deg); } }
-  @keyframes fadeIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+.method { margin-top: 44px; padding: 16px 18px; background: var(--paper-2); font-size: .88rem; color: var(--ink-2); }
+.method h4 { font-family: var(--display); font-size: 1rem; color: var(--ink); margin-bottom: 6px; }
+
+footer { margin-top: 60px; border-top: 1px solid var(--rule); padding-top: 14px; font-size: .8rem; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+.tip { position: fixed; pointer-events: none; z-index: 50; background: var(--ink); color: var(--paper); padding: 6px 9px;
+  font-size: .8rem; line-height: 1.35; opacity: 0; transition: opacity .1s; max-width: 260px; font-variant-numeric: lining-nums; }
+.tip.show { opacity: 1; }
+
+/* ================= MOBİL ================= */
+@media (max-width: 760px) {
+  .page { padding: 0 16px 60px; }
+  .masthead .meta span:nth-child(2) { display: none; }
+  .query { grid-template-columns: 1fr; }
+  .query-row, .filters.open { grid-template-columns: 1fr; }
+  .abstract { grid-template-columns: 1fr; gap: 6px; }
+  .abstract p { text-align: left; }
+  .figures-row { grid-template-columns: repeat(2, 1fr); }
+  .figure-num:nth-child(2n) { border-right: 0; }
+  .figure-num { border-bottom: 1px solid var(--rule); }
+  .two-col { grid-template-columns: 1fr; }
+  .works { columns: 1; }
+  .topic { grid-template-columns: 34px 1fr; }
+  .topic .barwrap { grid-column: 2; }
+  .candidates .figs { display: none; }
+  .ref { grid-template-columns: 40px 1fr; }
+}
+@media print {
+  .query, .toolbar, .pager, .btn, .linkish, details { display: none !important; }
+  body { background: #fff; }
+}
 </style>
 </head>
 <body>
+<div class="page">
 
-<header>
-  <div class="logo">🔬</div>
-  <h1>Akademik Referans Bulucu</h1>
-  <p>OpenAlex API ile akademisyenlerin son 1 yılda kullandığı referansları keşfedin</p>
-</header>
+  <!-- ===== MASTHEAD ===== -->
+  <header class="masthead">
+    <div class="meta smallcaps">
+      <span>Açık Bilim Verisiyle Kaynak Analizi</span>
+      <span>Veri: OpenAlex · Yöntem: TF-IDF + K-Means</span>
+      <span id="today"></span>
+    </div>
+    <h1>Akademik Referans Bulucu</h1>
+    <p class="tagline">Bir akademisyenin son dönemde hangi kaynaklardan beslendiğini bulur, yapay zekâ ile konularına ayırır.</p>
+  </header>
 
-<main>
-
-  <!-- ARAMA KARTI -->
-  <div class="search-card">
-    <label>Akademisyen Adı</label>
-    <div class="search-row">
-      <input type="text" id="authorName" placeholder="Akademisyen adını girin..." autocomplete="off" spellcheck="false" />
-      <button class="btn-search" id="searchBtn" onclick="searchAuthor()">🔍 Ara</button>
+  <!-- ===== SORGU ===== -->
+  <section class="query" aria-label="Sorgu">
+    <div class="query-row">
+      <div class="field">
+        <label for="authorName" class="smallcaps">Akademisyen adı</label>
+        <input type="text" id="authorName" placeholder="ör. Remzi Başar" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="field">
+        <label for="period" class="smallcaps">Dönem</label>
+        <select id="period">
+          <option value="90">Son 3 ay</option>
+          <option value="180">Son 6 ay</option>
+          <option value="365" selected>Son 1 yıl</option>
+          <option value="730">Son 2 yıl</option>
+          <option value="1825">Son 5 yıl</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+      <button class="btn" id="searchBtn" onclick="searchAuthor()">Ara</button>
+      <button class="linkish" id="filterToggleBtn" onclick="toggleFilters()">+ ülke, şehir, kurum süz</button>
     </div>
 
-    <button class="filter-toggle" onclick="toggleFilters()" id="filterToggleBtn">
-      ⚙️ Filtreler (opsiyonel)
-    </button>
-
-    <div class="filter-panel" id="filterPanel">
-
-      <!-- 1. Ülke -->
-      <div class="filter-step">
-        <label>🌍 Ülke</label>
-        <select id="filterCountry" class="filter-select" onchange="onCountryChange()">
-          <option value="">— Ülke seçin (opsiyonel) —</option>
-          <option value="AF">Afganistan</option>
-          <option value="AL">Arnavutluk</option>
+    <div class="filters" id="filterPanel">
+      <div class="field">
+        <label for="filterCountry" class="smallcaps">Ülke</label>
+        <select id="filterCountry" onchange="onCountryChange()">
+          <option value="">Tümü</option>
+          <option value="TR">Türkiye</option>
           <option value="DE">Almanya</option>
-          <option value="DZ">Cezayir</option>
-          <option value="AR">Arjantin</option>
-          <option value="AU">Avustralya</option>
-          <option value="AT">Avusturya</option>
+          <option value="US">Amerika Birleşik Devletleri</option>
           <option value="AZ">Azerbaycan</option>
-          <option value="BD">Bangladeş</option>
+          <option value="AT">Avusturya</option>
+          <option value="AU">Avustralya</option>
           <option value="BE">Belçika</option>
           <option value="AE">Birleşik Arap Emirlikleri</option>
           <option value="GB">Birleşik Krallık</option>
           <option value="BR">Brezilya</option>
           <option value="BG">Bulgaristan</option>
+          <option value="DZ">Cezayir</option>
+          <option value="CZ">Çekya</option>
+          <option value="CN">Çin</option>
           <option value="DK">Danimarka</option>
-          <option value="ET">Etiyopya</option>
+          <option value="ID">Endonezya</option>
+          <option value="MA">Fas</option>
           <option value="FI">Finlandiya</option>
           <option value="FR">Fransa</option>
-          <option value="GH">Gana</option>
-          <option value="GE">Gürcistan</option>
           <option value="ZA">Güney Afrika</option>
           <option value="KR">Güney Kore</option>
-          <option value="HK">Hong Kong</option>
-          <option value="HR">Hırvatistan</option>
+          <option value="GE">Gürcistan</option>
           <option value="IN">Hindistan</option>
-          <option value="ID">Endonezya</option>
-          <option value="IE">İrlanda</option>
+          <option value="HR">Hırvatistan</option>
+          <option value="NL">Hollanda</option>
+          <option value="HK">Hong Kong</option>
+          <option value="IQ">Irak</option>
           <option value="IR">İran</option>
+          <option value="IE">İrlanda</option>
+          <option value="ES">İspanya</option>
           <option value="IL">İsrail</option>
           <option value="SE">İsveç</option>
           <option value="CH">İsviçre</option>
-          <option value="ES">İspanya</option>
           <option value="IT">İtalya</option>
-          <option value="IQ">Irak</option>
           <option value="JP">Japonya</option>
+          <option value="CA">Kanada</option>
+          <option value="QA">Katar</option>
           <option value="KZ">Kazakistan</option>
           <option value="KE">Kenya</option>
           <option value="CO">Kolombiya</option>
-          <option value="CA">Kanada</option>
-          <option value="QA">Katar</option>
           <option value="KW">Kuveyt</option>
           <option value="LB">Lübnan</option>
-          <option value="LY">Libya</option>
           <option value="HU">Macaristan</option>
           <option value="MY">Malezya</option>
-          <option value="MA">Fas</option>
           <option value="MX">Meksika</option>
           <option value="EG">Mısır</option>
-          <option value="NL">Hollanda</option>
           <option value="NG">Nijerya</option>
           <option value="NO">Norveç</option>
+          <option value="UZ">Özbekistan</option>
           <option value="PK">Pakistan</option>
-          <option value="PE">Peru</option>
-          <option value="PH">Filipinler</option>
           <option value="PL">Polonya</option>
           <option value="PT">Portekiz</option>
           <option value="RO">Romanya</option>
           <option value="RU">Rusya</option>
           <option value="SA">Suudi Arabistan</option>
-          <option value="SN">Senegal</option>
           <option value="RS">Sırbistan</option>
           <option value="SG">Singapur</option>
           <option value="CL">Şili</option>
-          <option value="TW">Tayvan</option>
           <option value="TH">Tayland</option>
+          <option value="TW">Tayvan</option>
           <option value="TN">Tunus</option>
-          <option value="TR">Türkiye</option>
           <option value="UA">Ukrayna</option>
-          <option value="US">Amerika Birleşik Devletleri</option>
-          <option value="UZ">Özbekistan</option>
+          <option value="JO">Ürdün</option>
           <option value="VN">Vietnam</option>
           <option value="NZ">Yeni Zelanda</option>
           <option value="GR">Yunanistan</option>
-          <option value="JO">Ürdün</option>
-          <option value="CZ">Çekya</option>
-          <option value="CN">Çin</option>
         </select>
+        <div class="hint" id="cityLoading"></div>
       </div>
-
-      <!-- 2. Şehir (ülke seçilince açılır) -->
-      <div class="filter-step" id="cityStep" style="display:none;">
-        <label>🏙️ Şehir</label>
-        <select id="filterCity" class="filter-select" onchange="onCityChange()" disabled>
-          <option value="">— Şehir seçin —</option>
-        </select>
-        <div class="loading-hint" id="cityLoading">⏳ Şehirler yükleniyor…</div>
+      <div class="field">
+        <label for="filterCity" class="smallcaps">Şehir</label>
+        <select id="filterCity" onchange="onCityChange()" disabled><option value="">Önce ülke seçin</option></select>
       </div>
-
-      <!-- 3. Kurum (şehir seçilince açılır) -->
-      <div class="filter-step" id="instStep" style="display:none;">
-        <label>🏛️ Kurum / Üniversite</label>
-        <select id="filterInstitution" class="filter-select" disabled>
-          <option value="">— Tüm kurumlar —</option>
-        </select>
+      <div class="field">
+        <label for="filterInstitution" class="smallcaps">Kurum</label>
+        <select id="filterInstitution" disabled><option value="">Önce şehir seçin</option></select>
       </div>
-
     </div>
-  </div>
+  </section>
 
-  <!-- ALERT -->
-  <div class="alert alert-error" id="alertError"><span>⚠️</span><span id="alertErrorMsg"></span></div>
-  <div class="alert alert-info"  id="alertInfo"><span>ℹ️</span><span id="alertInfoMsg"></span></div>
+  <div class="notice" id="noticeError" role="alert"></div>
+  <div class="notice info" id="noticeInfo"></div>
+  <div class="loading" id="loading"><span id="loadingText">Aranıyor</span><span class="dots"></span></div>
 
-  <!-- SPINNER -->
-  <div class="spinner-wrap" id="spinner">
-    <div class="spinner"></div>
-    <div class="spinner-label" id="spinnerLabel">Aranıyor…</div>
-  </div>
+  <!-- ===== ADAY YAZARLAR ===== -->
+  <section id="candidatesSection" style="display:none;">
+    <div class="section-head"><h2>Aday yazarlar</h2><span class="count" id="candCount"></span></div>
+    <table class="candidates"><tbody id="candidates"></tbody></table>
+  </section>
 
-  <!-- YAZAR LİSTESİ -->
-  <div id="authors-section" style="display:none;">
-    <h2 id="authorsTitle">Akademisyen Seçin</h2>
-    <div id="authors-list"></div>
-  </div>
+  <!-- ===== SONUÇ: MAKALE ===== -->
+  <article class="article" id="article">
+    <div class="kicker smallcaps" id="kicker"></div>
+    <h2 class="title" id="artTitle"></h2>
+    <p class="byline" id="byline"></p>
 
-  <!-- SONUÇLAR -->
-  <div id="results-section" style="display:none;">
-    <h2 id="resultsTitle">Referanslar</h2>
-    <div class="stats-bar">
-      <div class="stat-box"><div class="stat-num" id="statWorks">—</div><div class="stat-lbl">Eser (1 yıl)</div></div>
-      <div class="stat-box"><div class="stat-num" id="statRefs">—</div><div class="stat-lbl">Toplam Referans</div></div>
-      <div class="stat-box"><div class="stat-num" id="statUnique">—</div><div class="stat-lbl">Benzersiz Referans</div></div>
+    <section class="abstract">
+      <h3 class="smallcaps">Özet</h3>
+      <p id="abstractText"></p>
+    </section>
+
+    <div class="figures-row" id="keyFigures"></div>
+
+    <div class="two-col">
+      <figure>
+        <div class="fig-title">Şekil 1. Kaynakların yayın yılı</div>
+        <svg class="chart" id="yearChart" role="img" aria-label="Kaynakların yayın yılına göre dağılımı"></svg>
+        <figcaption id="yearCaption"></figcaption>
+      </figure>
+      <figure>
+        <div class="fig-title">Şekil 2. Yapay zekânın bulduğu konu kümeleri</div>
+        <ul class="topics" id="topics"></ul>
+        <figcaption id="topicCaption"></figcaption>
+      </figure>
     </div>
-    <div class="section-title">📄 Taranan Yayınlar</div>
-    <div id="works-list" style="margin-bottom:12px;"></div>
-    <div class="section-title">📋 Referans Listesi</div>
+
+    <div class="two-col">
+      <div class="tablebox">
+        <div class="fig-title">Tablo 1. En çok başvurulan kaynaklar (dergi / konferans)</div>
+        <table class="data"><thead><tr><th>Kaynak</th><th style="text-align:right">Referans</th></tr></thead><tbody id="tJournals"></tbody></table>
+      </div>
+      <div class="tablebox">
+        <div class="fig-title">Tablo 2. En çok atıf yapılan yazarlar</div>
+        <table class="data"><thead><tr><th>Yazar</th><th style="text-align:right">Referans</th></tr></thead><tbody id="tAuthors"></tbody></table>
+      </div>
+    </div>
+
+    <div class="tablebox">
+      <div class="fig-title" id="worksTitle">Taranan yayınlar</div>
+      <ol class="works" id="works"></ol>
+    </div>
+
+    <!-- KAYNAKÇA -->
+    <div class="biblio-head">
+      <h3>Kaynakça</h3>
+      <button class="btn-ghost" onclick="exportTxt()">TXT indir</button>
+      <button class="btn-ghost" onclick="exportCsv()">Excel (CSV) indir</button>
+      <button class="btn-ghost" onclick="copyRefs()">Kopyala</button>
+    </div>
     <div class="toolbar">
-      <input type="text" id="refSearch" placeholder="Referanslarda ara…" oninput="filterRefs()" />
-      <button class="btn-outline" onclick="exportRefs()">⬇️ İndir (TXT)</button>
-      <button class="btn-outline" onclick="exportCsv()">📊 Excel (CSV)</button>
-      <button class="btn-outline" onclick="copyRefs()">📋 Kopyala</button>
+      <input type="search" id="refSearch" placeholder="Kaynakçada ara: başlık, yazar, dergi, yıl…" oninput="applyView(true)" />
+      <select id="sortSel" onchange="applyView(true)" aria-label="Sıralama">
+        <option value="used">En çok kullanılan önce</option>
+        <option value="new">Yeniden eskiye</option>
+        <option value="old">Eskiden yeniye</option>
+        <option value="title">Başlığa göre (A–Z)</option>
+      </select>
+      <select id="clusterSel" onchange="setCluster(this.value === '' ? null : +this.value)" aria-label="Konu kümesi"></select>
     </div>
-    <div id="ref-list" class="ref-list"></div>
-    <div class="pagination" id="pagination"></div>
-  </div>
+    <p class="active-filter" id="activeFilter"></p>
+    <ol class="refs" id="refs"></ol>
+    <div class="pager" id="pager"></div>
 
-</main>
+    <section class="method">
+      <h4>Yöntem notu</h4>
+      <p id="methodText"></p>
+    </section>
+  </article>
 
-<footer>
-  Veri kaynağı: <a href="https://openalex.org" target="_blank">OpenAlex</a> — Açık akademik bilgi altyapısı
-</footer>
+  <footer>
+    <span>Veri kaynağı: <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>, açık bilimsel bilgi altyapısı.</span>
+    <span>Analiz bu bilgisayarda yapılır; hiçbir veri üçüncü bir tarafa gönderilmez.</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip"></div>
 
 <script>
 // ====================================================
-// STATE
+// DURUM
 // ====================================================
-let allRefs = [];
-let filteredRefs = [];
 const PAGE_SIZE = 25;
-let currentPage = 1;
-let allInstitutions = []; // ülkedeki tüm kurumlar (cache)
+let allRefs = [], viewRefs = [], refById = {}, analysis = null, currentAuthor = null, lastData = null;
+let currentPage = 1, activeCluster = null, allInstitutions = [];
+const $ = id => document.getElementById(id);
+const TR = new Intl.NumberFormat('tr-TR');
+const fmt = n => (n == null ? '—' : TR.format(n));
+const pct = x => (x == null ? '—' : '%' + Math.round(x * 100));
+
+$('today').textContent = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+$('authorName').addEventListener('keydown', e => { if (e.key === 'Enter') searchAuthor(); });
 
 // ====================================================
-// UTILS
+// YARDIMCILAR
 // ====================================================
-function showSpinner(label) { document.getElementById('spinner').classList.add('show'); document.getElementById('spinnerLabel').textContent = label; }
-function hideSpinner()       { document.getElementById('spinner').classList.remove('show'); }
-function showError(msg) { document.getElementById('alertErrorMsg').textContent = msg; document.getElementById('alertError').classList.add('show'); document.getElementById('alertInfo').classList.remove('show'); }
-function showInfo(msg)  { document.getElementById('alertInfoMsg').textContent = msg; document.getElementById('alertInfo').classList.add('show'); document.getElementById('alertError').classList.remove('show'); }
-function clearAlerts()  { document.getElementById('alertError').classList.remove('show'); document.getElementById('alertInfo').classList.remove('show'); }
+function escHtml(s) { if (s == null) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function showError(msg) { $('noticeError').textContent = msg; $('noticeError').classList.add('show'); }
+function showInfo(msg)  { $('noticeInfo').textContent = msg; $('noticeInfo').classList.add('show'); }
+function clearNotices() { $('noticeError').classList.remove('show'); $('noticeInfo').classList.remove('show'); }
+function loading(on, text) { $('loading').classList.toggle('show', on); if (text) $('loadingText').textContent = text; }
+function doiUrl(doi) { return doi ? 'https://doi.org/' + doi.replace('https://doi.org/', '') : null; }
+function typeLabel(t) {
+  return ({ article:'Makale', book:'Kitap', 'book-chapter':'Kitap bölümü', dissertation:'Tez', preprint:'Ön baskı',
+    review:'Derleme', 'conference-paper':'Bildiri', proceedings:'Bildiri kitabı', dataset:'Veri seti', report:'Rapor',
+    editorial:'Editoryal', letter:'Mektup', erratum:'Düzeltme', other:'Diğer', unknown:'Bilinmiyor' })[t] || t || 'Diğer';
+}
+function kColor(no) { return `var(--k${(no % 8) + 1})`; }
+function ktag(no) { return no == null ? '' : `<span class="ktag"><i style="background:${kColor(no)}"></i>K${no + 1}</span>`; }
+function clusterOf(ref) { return analysis && analysis.topics ? analysis.topics.assignment[ref.id] : undefined; }
 
-document.getElementById('authorName').addEventListener('keydown', e => { if(e.key==='Enter') searchAuthor(); });
+const tip = $('tip');
+function showTip(html, ev) { tip.innerHTML = html; tip.classList.add('show'); moveTip(ev); }
+function moveTip(ev) {
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + pad, y = ev.clientY - h - pad;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - pad;
+  if (y < 8) y = ev.clientY + pad;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip() { tip.classList.remove('show'); }
 
 // ====================================================
-// FİLTRE PANELİ
+// FİLTRELER (ülke → şehir → kurum)
 // ====================================================
 function toggleFilters() {
-  const panel = document.getElementById('filterPanel');
-  panel.classList.toggle('open');
-  document.getElementById('filterToggleBtn').textContent = panel.classList.contains('open')
-    ? '⚙️ Filtreleri Gizle' : '⚙️ Filtreler (opsiyonel)';
+  const open = $('filterPanel').classList.toggle('open');
+  $('filterToggleBtn').textContent = open ? '− süzgeçleri gizle' : '+ ülke, şehir, kurum süz';
 }
-
-// ====================================================
-// ÜLKE SEÇİLDİ → kurumları yükle, şehirleri doldur
-// ====================================================
 async function onCountryChange() {
-  const country = document.getElementById('filterCountry').value;
-  const cityStep = document.getElementById('cityStep');
-  const instStep = document.getElementById('instStep');
-  const citySelect = document.getElementById('filterCity');
-  const instSelect = document.getElementById('filterInstitution');
-
-  // Sıfırla
-  citySelect.innerHTML = '<option value="">— Şehir seçin —</option>';
-  instSelect.innerHTML = '<option value="">— Tüm kurumlar —</option>';
-  citySelect.disabled = true;
-  instSelect.disabled = true;
-  instStep.style.display = 'none';
+  const country = $('filterCountry').value;
+  const city = $('filterCity'), inst = $('filterInstitution');
+  city.innerHTML = '<option value="">Önce ülke seçin</option>'; city.disabled = true;
+  inst.innerHTML = '<option value="">Önce şehir seçin</option>'; inst.disabled = true;
   allInstitutions = [];
-
-  if (!country) { cityStep.style.display = 'none'; return; }
-
-  cityStep.style.display = 'block';
-  document.getElementById('cityLoading').classList.add('show');
-
+  if (!country) return;
+  $('cityLoading').textContent = 'kurumlar yükleniyor…';
   try {
     const res = await fetch(`/api/institutions?country=${encodeURIComponent(country)}`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
     allInstitutions = data.institutions || [];
-
-    // Benzersiz şehirleri al, works_count'a göre büyük olanlar öne gelsin
     const cityMap = {};
-    allInstitutions.forEach(inst => {
-      const c = inst.city || 'Diğer';
-      if (!cityMap[c]) cityMap[c] = 0;
-      cityMap[c] += inst.works_count;
-    });
-    const cities = Object.entries(cityMap).sort((a,b) => b[1]-a[1]).map(e => e[0]);
-
-    citySelect.innerHTML = '<option value="">— Şehir seçin (opsiyonel) —</option>';
-    cities.forEach(c => {
-      const opt = document.createElement('option');
-      opt.value = c; opt.textContent = c;
-      citySelect.appendChild(opt);
-    });
-    citySelect.disabled = false;
-  } catch(e) {
-    showError('Şehir listesi yüklenemedi: ' + e.message);
-  } finally {
-    document.getElementById('cityLoading').classList.remove('show');
+    allInstitutions.forEach(i => { const c = i.city || 'Diğer'; cityMap[c] = (cityMap[c] || 0) + i.works_count; });
+    const cities = Object.entries(cityMap).sort((a, b) => b[1] - a[1]).map(e => e[0]);
+    city.innerHTML = '<option value="">Tüm şehirler</option>' + cities.map(c => `<option>${escHtml(c)}</option>`).join('');
+    city.disabled = false;
+    $('cityLoading').textContent = `${fmt(allInstitutions.length)} kurum, ${fmt(cities.length)} şehir`;
+  } catch (e) {
+    $('cityLoading').textContent = '';
+    showError('Kurum listesi yüklenemedi: ' + e.message);
   }
 }
-
-// ====================================================
-// ŞEHİR SEÇİLDİ → kurumları doldur
-// ====================================================
 function onCityChange() {
-  const city = document.getElementById('filterCity').value;
-  const instStep = document.getElementById('instStep');
-  const instSelect = document.getElementById('filterInstitution');
-
-  instSelect.innerHTML = '<option value="">— Tüm kurumlar —</option>';
-  instSelect.disabled = true;
-
-  if (!city) { instStep.style.display = 'none'; return; }
-
-  const filtered = allInstitutions.filter(i => (i.city || 'Diğer') === city);
-  filtered.forEach(inst => {
-    const opt = document.createElement('option');
-    opt.value = inst.id;
-    opt.textContent = inst.name;
-    instSelect.appendChild(opt);
-  });
-  instSelect.disabled = false;
-  instStep.style.display = 'block';
+  const c = $('filterCity').value, inst = $('filterInstitution');
+  if (!c) { inst.innerHTML = '<option value="">Önce şehir seçin</option>'; inst.disabled = true; return; }
+  inst.innerHTML = '<option value="">Tüm kurumlar</option>' +
+    allInstitutions.filter(i => (i.city || 'Diğer') === c).map(i => `<option value="${escHtml(i.id)}">${escHtml(i.name)}</option>`).join('');
+  inst.disabled = false;
 }
 
 // ====================================================
 // YAZAR ARAMA
 // ====================================================
 async function searchAuthor() {
-  const name = document.getElementById('authorName').value.trim();
-  if (!name) { showError('Lütfen bir akademisyen adı girin.'); return; }
-
-  clearAlerts();
-  document.getElementById('authors-section').style.display = 'none';
-  document.getElementById('results-section').style.display = 'none';
-  showSpinner('Akademisyen aranıyor…');
-  document.getElementById('searchBtn').disabled = true;
-
-  const country     = document.getElementById('filterCountry').value.trim();
-  const instId      = document.getElementById('filterInstitution').value.trim();
+  const name = $('authorName').value.trim();
+  if (!name) { showError('Lütfen bir akademisyen adı yazın.'); return; }
+  clearNotices();
+  $('candidatesSection').style.display = 'none';
+  $('article').classList.remove('show');
+  loading(true, 'Akademisyen aranıyor');
+  $('searchBtn').disabled = true;
   const params = new URLSearchParams({ name });
-  if (country) params.append('country', country);
-  if (instId)  params.append('institution_id', instId);
-
+  if ($('filterCountry').value) params.append('country', $('filterCountry').value);
+  if ($('filterInstitution').value) params.append('institution_id', $('filterInstitution').value);
   try {
     const res = await fetch(`/api/search?${params}`);
     const data = await res.json();
-    hideSpinner();
+    loading(false);
     if (!res.ok) { showError(data.error || 'Bir hata oluştu.'); return; }
-    if (!data.authors || data.authors.length === 0) {
-      showError('Bu isimde akademisyen bulunamadı. Filtreleri değiştirip tekrar deneyin.');
-      return;
-    }
-    if (data.authors.length === 1) {
-      await loadReferences(data.authors[0]);
-    } else {
-      renderAuthors(data.authors);
-    }
-  } catch(err) {
-    hideSpinner();
-    showError('Sunucuya bağlanılamadı: ' + err.message);
-  } finally {
-    document.getElementById('searchBtn').disabled = false;
-  }
+    if (!data.authors || !data.authors.length) { showError('Bu isimde akademisyen bulunamadı. Yazımı ya da süzgeçleri değiştirip yeniden deneyin.'); return; }
+    if (data.authors.length === 1) await loadReferences(data.authors[0]);
+    else renderCandidates(data.authors);
+  } catch (e) {
+    loading(false); showError('Sunucuya bağlanılamadı: ' + e.message);
+  } finally { $('searchBtn').disabled = false; }
+}
+
+let candidates = [];
+function renderCandidates(authors) {
+  candidates = authors;
+  $('candCount').textContent = `${authors.length} kayıt — incelemek istediğinizi seçin`;
+  $('candidates').innerHTML = authors.map((a, i) => `
+    <tr>
+      <td><div class="name">${escHtml(a.name)}</div><div class="inst">${escHtml(a.institution)}${a.country ? ' · ' + escHtml(a.country) : ''}</div></td>
+      <td class="figs num">${fmt(a.works_count)} eser<br>${fmt(a.cited_by_count)} atıf</td>
+      <td class="act"><button class="btn-ghost" onclick="loadReferences(candidates[${i}])">İncele →</button></td>
+    </tr>`).join('');
+  $('candidatesSection').style.display = 'block';
 }
 
 // ====================================================
-// YAZAR LİSTESİ RENDER
-// ====================================================
-function renderAuthors(authors) {
-  document.getElementById('authorsTitle').textContent = `${authors.length} Akademisyen Bulundu — Birini Seçin`;
-  const list = document.getElementById('authors-list');
-  list.innerHTML = '';
-  authors.forEach(a => {
-    const card = document.createElement('div');
-    card.className = 'author-card';
-    card.innerHTML = `
-      <div class="author-info">
-        <h3>${escHtml(a.name)}</h3>
-        <p>${escHtml(a.institution)}</p>
-        <div class="author-badges">
-          <span class="badge">📄 ${a.works_count} eser</span>
-          <span class="badge">📌 ${a.cited_by_count} atıf</span>
-          ${a.country ? `<span class="badge country">🌍 ${a.country}</span>` : ''}
-          ${a.orcid ? '<span class="badge">ORCID</span>' : ''}
-        </div>
-      </div>
-      <button class="btn-select" onclick='loadReferences(${JSON.stringify(a).replace(/'/g,"&#39;")})'>
-        Referansları Getir →
-      </button>`;
-    list.appendChild(card);
-  });
-  document.getElementById('authors-section').style.display = 'block';
-}
-
-// ====================================================
-// REFERANS YÜKLEME
+// REFERANSLARI GETİR
 // ====================================================
 async function loadReferences(author) {
-  clearAlerts();
-  document.getElementById('authors-section').style.display = 'none';
-  document.getElementById('results-section').style.display = 'none';
-  showSpinner('Eserler ve referanslar getiriliyor… (10–30 saniye sürebilir)');
-
+  clearNotices();
+  currentAuthor = author;
+  $('candidatesSection').style.display = 'none';
+  $('article').classList.remove('show');
+  loading(true, 'Eserler, referanslar ve yapay zekâ analizi hazırlanıyor (10–30 sn)');
+  const days = $('period').value;
   try {
-    const res = await fetch(`/api/references?author_id=${encodeURIComponent(author.id)}`);
+    const res = await fetch(`/api/references?author_id=${encodeURIComponent(author.id)}&days=${days}`);
     const data = await res.json();
-    hideSpinner();
-    if (!res.ok) { showError(data.error || 'Referans alınamadı.'); return; }
+    loading(false);
+    if (!res.ok) { showError(data.error || 'Referanslar alınamadı.'); return; }
+    lastData = data;
     allRefs = data.references || [];
-    filteredRefs = [...allRefs];
-    renderResults(author, data);
-  } catch(err) {
-    hideSpinner();
-    showError('Referanslar alınamadı: ' + err.message);
+    refById = Object.fromEntries(allRefs.map(r => [r.id, r]));
+    analysis = data.analysis;
+    activeCluster = null;
+    $('refSearch').value = ''; $('sortSel').value = 'used';
+    renderArticle(author, data);
+  } catch (e) {
+    loading(false); showError('Referanslar alınamadı: ' + e.message);
   }
 }
 
 // ====================================================
-// SONUÇLARI RENDER
+// MAKALEYİ OLUŞTUR
 // ====================================================
-function renderResults(author, data) {
-  const stats = data.stats || {};
-  document.getElementById('resultsTitle').textContent = `${escHtml(author.name)} — Son 1 Yıl Referansları`;
-  document.getElementById('statWorks').textContent  = stats.total_works  ?? '—';
-  document.getElementById('statRefs').textContent   = stats.total_ref_ids ?? '—';
-  document.getElementById('statUnique').textContent = stats.unique_refs   ?? '—';
-  if (stats.capped) showInfo(`${stats.unique_refs} benzersiz referans bulundu. En çok kullanılan ${stats.shown_refs} tanesi gösteriliyor.`);
-  else if (stats.total_works === 0) showInfo('Bu akademisyenin son 1 yılda (' + (data.from_date||'') + ' sonrası) OpenAlex\'te kayıtlı eseri bulunamadı.');
+function periodText(days) {
+  return ({ 90:'son 3 ay', 180:'son 6 ay', 365:'son 1 yıl', 730:'son 2 yıl', 1825:'son 5 yıl' })[days] || `son ${days} gün`;
+}
+function renderArticle(author, data) {
+  const st = data.stats || {}, a = data.analysis, s = a ? a.stats : null, t = a ? a.topics : null;
+  const fromStr = new Date(data.from_date).toLocaleDateString('tr-TR', { day:'numeric', month:'long', year:'numeric' });
 
-  const worksList = document.getElementById('works-list');
-  worksList.innerHTML = '';
-  (data.works || []).forEach(w => {
-    const pill = document.createElement('div');
-    pill.className = 'work-pill';
-    const href = w.doi ? `https://doi.org/${w.doi.replace('https://doi.org/','')}` : '#';
-    pill.innerHTML = `<a href="${escHtml(href)}" target="_blank" title="${escHtml(w.title)}">${escHtml(truncate(w.title,60))}</a><span class="ref-count">${w.ref_count} ref</span>`;
-    worksList.appendChild(pill);
-  });
+  $('kicker').textContent = `Kaynak profili · ${periodText(data.days)}`;
+  $('artTitle').textContent = author.name;
+  $('byline').innerHTML = `${escHtml(author.institution)} · ${fromStr} ile bugün arasında yayımlanan eserler`
+    + (author.orcid ? ` · <a href="${escHtml(author.orcid)}" target="_blank" rel="noopener">ORCID</a>` : '')
+    + ` · <a href="https://openalex.org/${escHtml(author.id)}" target="_blank" rel="noopener">OpenAlex</a>`;
 
-  renderRefPage();
-  document.getElementById('results-section').style.display = 'block';
-  document.getElementById('results-section').scrollIntoView({ behavior:'smooth' });
+  // --- Özet metni (sayılardan otomatik üretilir)
+  if (!st.total_works) {
+    $('abstractText').textContent = `${author.name} adına ${fromStr} tarihinden bu yana OpenAlex'te kayıtlı bir eser bulunamadı. Dönemi genişletmeyi deneyin.`;
+  } else if (!allRefs.length) {
+    $('abstractText').textContent = `${author.name}, bu dönemde ${st.total_works} eser yayımlamış; ancak bu eserlerin kaynakçaları OpenAlex'te kayıtlı değil. Bu durum özellikle bazı Türkçe dergilerde görülür.`;
+  } else {
+    const big = t && t.clusters.length ? t.clusters[0] : null;
+    const topJ = s.top_journals.length ? s.top_journals[0] : null;
+    $('abstractText').textContent =
+      `${author.name}, ${periodText(data.days)} içinde yayımladığı ${fmt(st.total_works)} eserde toplam ${fmt(st.total_ref_ids)} kaynak göstermiş; ` +
+      `bunlardan ${fmt(st.unique_refs)} tanesi birbirinden farklıdır. ` +
+      (s.median_age != null ? `Kaynakların medyan yaşı ${fmt(s.median_age)} yıldır; son beş yılda yayımlanmış kaynakların oranı ${pct(s.recent_share)}, açık erişimli olanların oranı ${pct(s.oa_share)}. ` : '') +
+      (big ? `Yapay zekâ modeli kaynak başlıklarını ${t.k} konu kümesine ayırmıştır; en büyük küme “${big.keywords.slice(0,3).join(', ')}” olup kümelenen kaynakların ${pct(big.size / (allRefs.length - t.unclustered))} kadarını oluşturur. ` : '') +
+      (topJ && topJ[1] > 1 ? `En sık başvurulan kaynak ${topJ[0]} (${fmt(topJ[1])} referans).` : '');
+  }
+
+  // --- Anahtar sayılar
+  const figs = [
+    [fmt(st.total_works), 'eser tarandı'],
+    [fmt(st.total_ref_ids), 'toplam referans'],
+    [fmt(st.unique_refs), 'farklı kaynak'],
+    [s && s.median_age != null ? fmt(s.median_age) + ' yıl' : '—', 'medyan kaynak yaşı'],
+    [s ? pct(s.oa_share) : '—', 'açık erişim oranı'],
+  ];
+  $('keyFigures').innerHTML = figs.map(f => `<div class="figure-num"><div class="v">${f[0]}</div><div class="l">${f[1]}</div></div>`).join('');
+
+  if (st.capped) showInfo(`${fmt(st.unique_refs)} farklı kaynak bulundu; en çok kullanılan ${fmt(st.shown_refs)} tanesinin ayrıntısı getirildi ve analiz edildi.`);
+
+  drawYearChart(s);
+  drawTopics(t);
+  fillTables(s);
+  renderWorks(data.works || []);
+  buildClusterSelect(t);
+  renderMethod(t);
+  applyView(true);
+
+  $('article').classList.add('show');
+  $('article').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-function renderRefPage() { currentPage = 1; renderPage(); }
-function renderPage() {
-  const list = document.getElementById('ref-list');
-  list.innerHTML = '';
-  if (filteredRefs.length === 0) {
-    list.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:32px;">Sonuç bulunamadı.</div>';
-    document.getElementById('pagination').innerHTML = '';
+// --- Şekil 1: yıl dağılımı (sütun grafik, tek seri)
+function drawYearChart(s) {
+  const svg = $('yearChart');
+  const hist = s ? s.year_histogram : [];
+  if (!hist.length) { svg.innerHTML = ''; svg.setAttribute('viewBox', '0 0 400 40'); $('yearCaption').textContent = 'Yıl bilgisi yok.'; return; }
+  const nowY = new Date().getFullYear();
+  const minY = Math.max(hist[0][0], nowY - 29);
+  const older = hist.filter(h => h[0] < minY).reduce((a, h) => a + h[1], 0);
+  const map = Object.fromEntries(hist);
+  const bins = [];
+  if (older) bins.push({ label: `<${minY}`, y: null, n: older });
+  for (let y = minY; y <= nowY; y++) bins.push({ label: String(y), y, n: map[y] || 0 });
+
+  const W = 460, H = 220, L = 30, R = 6, T = 14, B = 26;
+  const iw = W - L - R, ih = H - T - B;
+  const maxN = Math.max(...bins.map(b => b.n)) || 1;
+  const step = niceStep(maxN);
+  const top = Math.ceil(maxN / step) * step;
+  const slot = iw / bins.length, bw = Math.min(24, Math.max(2, slot - 2));
+  let g = '';
+  for (let v = 0; v <= top; v += step) {
+    const y = T + ih - (v / top) * ih;
+    g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text x="${L - 6}" y="${y + 3.5}" text-anchor="end">${fmt(v)}</text>`;
+  }
+  const yearBins = bins.filter(b => b.y !== null);
+  const peak = yearBins.reduce((m, b) => (b.n > m.n ? b : m), yearBins[0]);
+  bins.forEach((b, i) => {
+    const x = L + i * slot + (slot - bw) / 2;
+    const h = (b.n / top) * ih, y = T + ih - h;
+    const r = Math.min(4, bw / 2, h);
+    const path = h > 0 ? `M${x},${T + ih} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${T + ih} Z` : '';
+    g += `<rect class="hit" x="${L + i * slot}" y="${T}" width="${slot}" height="${ih}" data-i="${i}"/>`;
+    if (path) g += `<path class="bar" d="${path}" data-i="${i}"/>`;
+    const showTick = b.y === null || (b.y % 5 === 0 && nowY - b.y >= 2) || i === bins.length - 1;
+    if (showTick) g += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${b.label}</text>`;
+    if (b === peak && b.n > 0) g += `<text class="valuelabel" x="${x + bw / 2}" y="${y - 4}" text-anchor="middle">${fmt(b.n)}</text>`;
+  });
+  g += `<line class="base" x1="${L}" x2="${W - R}" y1="${T + ih}" y2="${T + ih}"/>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+  svg.querySelectorAll('.hit').forEach(el => {
+    const b = bins[+el.dataset.i];
+    const bar = svg.querySelector(`.bar[data-i="${el.dataset.i}"]`);
+    el.addEventListener('mouseenter', ev => { bar && bar.classList.add('hover'); showTip(`<b>${b.label}</b><br>${fmt(b.n)} kaynak`, ev); });
+    el.addEventListener('mousemove', moveTip);
+    el.addEventListener('mouseleave', () => { bar && bar.classList.remove('hover'); hideTip(); });
+  });
+  $('yearCaption').innerHTML = `<b>Şekil 1.</b> Kaynakçadaki eserlerin yayın yılına göre sayısı${older ? `; ${minY} öncesi tek sütunda toplandı` : ''}. ` +
+    `Medyan kaynak yaşı ${fmt(s.median_age)} yıl, ortalama ${String(s.mean_age).replace('.', ',')} yıl. ` + (peak && peak.n ? `En yoğun yıl: ${peak.label} (${fmt(peak.n)}).` : '');
+}
+function niceStep(max) {
+  const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+  const n = raw / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+}
+
+// --- Şekil 2: konu kümeleri
+function drawTopics(t) {
+  const ul = $('topics');
+  if (!t || !t.clusters.length) {
+    ul.innerHTML = '';
+    $('topicCaption').innerHTML = '<b>Şekil 2.</b> Konu kümelemesi için yeterli kaynak yok (en az 6 başlık gerekir).';
     return;
   }
-  const start = (currentPage-1)*PAGE_SIZE;
-  filteredRefs.slice(start, start+PAGE_SIZE).forEach((ref, i) => {
-    const globalIdx = start+i+1;
-    const item = document.createElement('div');
-    item.className = 'ref-item';
-    const doiHref = ref.doi ? `https://doi.org/${ref.doi.replace('https://doi.org/','')}` : null;
-    const titleHtml = doiHref ? `<a href="${escHtml(doiHref)}" target="_blank">${escHtml(ref.title)}</a>` : escHtml(ref.title);
-    const authStr = ref.authors.length ? ref.authors.join(', ') : 'Yazar bilgisi yok';
-    const extra = [ref.volume?`C.${ref.volume}`:'', ref.issue?`S.${ref.issue}`:'', ref.pages?`ss.${ref.pages}`:''].filter(Boolean).join(', ');
-    item.innerHTML = `
-      <span class="ref-num">#${globalIdx}</span>
-      <div class="ref-title">${titleHtml}</div>
-      <div class="ref-meta">
-        <span class="authors">${escHtml(authStr)}</span>
-        ${ref.year?`<span class="year">${ref.year}</span>`:''}
-        ${ref.journal?`<span>${escHtml(ref.journal)}</span>`:''}
-        ${extra?`<span>${escHtml(extra)}</span>`:''}
-        ${ref.used_in>1?`<span class="badge">🔁 ${ref.used_in} eserde</span>`:''}
-        <span class="type-chip ${getTypeClass(ref.type)}">${getTypeLabel(ref.type)}</span>
-        ${ref.is_oa?'<span class="oa-badge">🔓 Açık Erişim</span>':''}
-      </div>`;
-    list.appendChild(item);
+  const total = t.clusters.reduce((a, c) => a + c.size, 0);
+  const max = Math.max(...t.clusters.map(c => c.size));
+  ul.innerHTML = t.clusters.map(c => `
+    <li class="topic ${activeCluster === c.no ? 'active' : ''}" data-no="${c.no}" tabindex="0" role="button"
+        aria-label="Küme K${c.no + 1}: ${escHtml(c.keywords.join(', '))}, ${c.size} kaynak">
+      ${ktag(c.no)}
+      <div class="kw">${escHtml(c.keywords.slice(0, 3).join(', '))}<small>${escHtml([c.keywords.slice(3).join(', '), c.median_year ? 'medyan ' + c.median_year : ''].filter(Boolean).join(' · '))}</small></div>
+      <div class="barwrap"><span class="b" style="width:${(c.size / max) * 78}%; background:${kColor(c.no)}"></span><span class="t">${fmt(c.size)} · ${pct(c.size / total)}</span></div>
+    </li>`).join('');
+  ul.querySelectorAll('.topic').forEach(li => {
+    const no = +li.dataset.no;
+    const go = () => { setCluster(activeCluster === no ? null : no); $('refs').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    li.addEventListener('click', go);
+    li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    const c = t.clusters[no];
+    li.addEventListener('mouseenter', ev => showTip(`<b>K${no + 1}</b> · ${fmt(c.size)} kaynak, ${fmt(c.usage)} kullanım<br>Örnek: ${escHtml((refById[c.examples[0]] || {}).title || '')}`, ev));
+    li.addEventListener('mousemove', moveTip);
+    li.addEventListener('mouseleave', hideTip);
   });
-  renderPagination();
+  $('topicCaption').innerHTML = `<b>Şekil 2.</b> Kaynak başlıkları TF-IDF ile sayısallaştırıldı ve K-Means ile ${t.k} kümeye ayrıldı; ` +
+    `küme sayısı siluet skoruna göre otomatik seçildi. Etiketler, kümenin en ayırt edici kelimeleridir. Bir kümeye tıklayınca kaynakça o konuya süzülür.` +
+    (t.unclustered ? ` ${fmt(t.unclustered)} kaynak, başlığında ortak kelime olmadığı için kümelenmedi.` : '');
 }
 
-function renderPagination() {
-  const total = Math.ceil(filteredRefs.length/PAGE_SIZE);
-  const pag = document.getElementById('pagination');
-  pag.innerHTML = '';
-  if (total<=1) return;
-  const addBtn = (label, page, disabled, active) => {
-    const b = document.createElement('button');
-    b.className = 'page-btn'+(active?' active':'');
-    b.textContent = label; b.disabled = disabled;
-    b.onclick = () => { currentPage=page; renderPage(); document.getElementById('results-section').scrollIntoView(); };
-    pag.appendChild(b);
-  };
-  addBtn('‹ Önceki', currentPage-1, currentPage===1, false);
-  for(let p=Math.max(1,currentPage-2); p<=Math.min(total,currentPage+2); p++) addBtn(p,p,false,p===currentPage);
-  addBtn('Sonraki ›', currentPage+1, currentPage===total, false);
+function fillTables(s) {
+  const rows = (list, empty) => list && list.length
+    ? list.map(([k, v]) => `<tr><td>${escHtml(k)}</td><td class="n">${fmt(v)}</td></tr>`).join('')
+    : `<tr><td colspan="2" style="color:var(--muted);font-style:italic">${empty}</td></tr>`;
+  $('tJournals').innerHTML = rows(s ? s.top_journals : [], 'Kaynak bilgisi yok');
+  $('tAuthors').innerHTML = rows(s ? s.top_authors : [], 'Yazar bilgisi yok');
+}
+
+function renderWorks(works) {
+  $('worksTitle').textContent = `Taranan yayınlar (${works.length})`;
+  $('works').innerHTML = works.map(w => {
+    const href = doiUrl(w.doi) || `https://openalex.org/${w.id}`;
+    return `<li><a href="${escHtml(href)}" target="_blank" rel="noopener">${escHtml(w.title)}</a>
+      <div class="wm num">${escHtml(w.date || w.year)}${w.journal ? ' · ' + escHtml(w.journal) : ''} · ${fmt(w.ref_count)} referans</div></li>`;
+  }).join('') || '<li style="list-style:none;color:var(--muted)">Bu dönemde eser yok.</li>';
+}
+
+function buildClusterSelect(t) {
+  const sel = $('clusterSel');
+  sel.innerHTML = '<option value="">Tüm konular</option>' +
+    (t ? t.clusters.map(c => `<option value="${c.no}">K${c.no + 1} · ${escHtml(c.keywords.slice(0, 2).join(', '))}</option>`).join('') : '');
+  sel.style.display = t && t.clusters.length ? '' : 'none';
+}
+
+function renderMethod(t) {
+  const tried = t && t.tried.length ? t.tried.map(x => `k=${x.k}: ${String(x.silhouette).replace('.', ',')}`).join('; ') : '';
+  $('methodText').innerHTML =
+    `Veriler OpenAlex açık bilim veri tabanından anlık olarak alınmıştır. Seçilen dönemde yayımlanan eserlerin tümü taranmış, kaynakçalarındaki eserler birleştirilmiş ve ` +
+    `her kaynağın kaç eserde kullanıldığı sayılmıştır. Konu kümeleri, kaynak başlıklarına uygulanan TF-IDF ağırlıklandırması ve kosinüs benzerliğiyle çalışan K-Means ` +
+    `(k-means++ başlangıcı, sabit tohum = 42) algoritmasıyla bulunmuştur. ` +
+    (tried ? `Denenen küme sayıları ve siluet skorları: ${tried}. En yüksek skoru veren k=${t.k} seçilmiştir. ` : '') +
+    `Her kaynak için önerilen “benzer kaynaklar”, aynı kümedeki en yüksek kosinüs benzerliğine sahip eserlerdir. Tüm hesaplamalar bu bilgisayarda yapılır.`;
 }
 
 // ====================================================
-// FİLTRE / EXPORT
+// KAYNAKÇA: süz, sırala, sayfala
 // ====================================================
-function filterRefs() {
-  const q = document.getElementById('refSearch').value.trim().toLowerCase();
-  filteredRefs = q ? allRefs.filter(r =>
-    (r.title||'').toLowerCase().includes(q) ||
-    (r.journal||'').toLowerCase().includes(q) ||
-    (r.authors||[]).some(a=>a.toLowerCase().includes(q)) ||
-    String(r.year||'').includes(q)
-  ) : [...allRefs];
-  renderRefPage();
+function setCluster(no) {
+  activeCluster = no;
+  $('clusterSel').value = no == null ? '' : String(no);
+  document.querySelectorAll('.topic').forEach(li => li.classList.toggle('active', +li.dataset.no === no));
+  applyView(true);
 }
-function buildRefText() {
-  return filteredRefs.map((r,i) => {
-    const a = r.authors.join(', ')||'Bilinmeyen Yazar';
-    return `[${i+1}] ${a} (${r.year||'T.Y.'}). ${r.title}${r.journal?'. '+r.journal:''}${r.doi?'. DOI: '+r.doi:''}`;
+function applyView(resetPage) {
+  const q = $('refSearch').value.trim().toLocaleLowerCase('tr');
+  const sort = $('sortSel').value;
+  viewRefs = allRefs.filter(r => {
+    if (activeCluster != null && clusterOf(r) !== activeCluster) return false;
+    if (!q) return true;
+    return [r.title, r.journal, String(r.year || ''), ...(r.authors || [])].some(x => (x || '').toLocaleLowerCase('tr').includes(q));
+  });
+  const byTitle = (a, b) => (a.title || '').localeCompare(b.title || '', 'tr');
+  if (sort === 'new') viewRefs.sort((a, b) => (b.year || 0) - (a.year || 0) || byTitle(a, b));
+  else if (sort === 'old') viewRefs.sort((a, b) => (a.year || 9999) - (b.year || 9999) || byTitle(a, b));
+  else if (sort === 'title') viewRefs.sort(byTitle);
+  // "used": sunucudan gelen sıra (en çok kullanılan önce)
+
+  const af = $('activeFilter');
+  if (activeCluster != null && analysis) {
+    const c = analysis.topics.clusters[activeCluster];
+    af.innerHTML = `Yalnızca ${ktag(activeCluster)} <b>${escHtml(c.keywords.slice(0, 3).join(', '))}</b> kümesi gösteriliyor (${fmt(viewRefs.length)} kaynak). <button class="linkish" onclick="setCluster(null)">tümünü göster</button>`;
+    af.classList.add('show');
+  } else if (q) {
+    af.textContent = `“${$('refSearch').value.trim()}” için ${fmt(viewRefs.length)} sonuç`; af.classList.add('show');
+  } else af.classList.remove('show');
+
+  if (resetPage) currentPage = 1;
+  renderRefs();
+}
+
+function citation(r) {
+  const authors = (r.authors || []).length ? r.authors.join(', ') : 'Yazar bilgisi yok';
+  const vol = [r.volume ? `<em>${escHtml(r.volume)}</em>` : '', r.issue ? `(${escHtml(r.issue)})` : ''].join('');
+  const tail = [r.journal ? `<em>${escHtml(r.journal)}</em>` : '', vol, r.pages ? escHtml(r.pages) : ''].filter(Boolean).join(', ');
+  const href = doiUrl(r.doi);
+  return `${escHtml(authors)} (${escHtml(r.year || 't.y.')}). <span class="t">${escHtml(r.title)}</span>.${tail ? ' ' + tail + '.' : ''}` +
+    (href ? ` <a href="${escHtml(href)}" target="_blank" rel="noopener">${escHtml(href.replace('https://', ''))}</a>` : '');
+}
+
+function renderRefs() {
+  const list = $('refs');
+  if (!viewRefs.length) {
+    list.innerHTML = '<li style="padding:28px 0;color:var(--muted);font-style:italic;text-align:center">Gösterilecek kaynak yok.</li>';
+    $('pager').innerHTML = ''; return;
+  }
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const sim = analysis && analysis.topics ? analysis.topics.similar : {};
+  list.innerHTML = viewRefs.slice(start, start + PAGE_SIZE).map((r, i) => {
+    const k = clusterOf(r);
+    const similar = (sim[r.id] || []).map(id => refById[id]).filter(Boolean);
+    return `<li class="ref" id="ref-${escHtml(r.id)}">
+      <span class="no">[${start + i + 1}]</span>
+      <div>
+        <div class="cite">${citation(r)}</div>
+        <div class="tags">
+          ${k != null ? ktag(k) : ''}
+          ${r.used_in > 1 ? `<span class="used num">${r.used_in} eserde kullanıldı</span>` : ''}
+          <span>${escHtml(typeLabel(r.type))}</span>
+          ${r.is_oa ? '<span>Açık erişim</span>' : ''}
+        </div>
+        ${similar.length ? `<details><summary>Yapay zekâya göre benzer kaynaklar (${similar.length})</summary><ul>` +
+          similar.map(s => `<li><a href="#" onclick="jumpTo('${escHtml(s.id)}');return false;">${escHtml(s.title)}</a> <span class="num" style="color:var(--muted)">(${escHtml(s.year || 't.y.')})</span></li>`).join('') +
+          '</ul></details>' : ''}
+      </div>
+    </li>`;
+  }).join('');
+  renderPager();
+}
+function renderPager() {
+  const total = Math.ceil(viewRefs.length / PAGE_SIZE), p = $('pager');
+  if (total <= 1) { p.innerHTML = ''; return; }
+  const btn = (label, page, dis, on) => `<button ${dis ? 'disabled' : ''} class="${on ? 'on' : ''}" onclick="goPage(${page})">${label}</button>`;
+  let h = btn('‹', currentPage - 1, currentPage === 1);
+  const from = Math.max(1, currentPage - 2), to = Math.min(total, currentPage + 2);
+  if (from > 1) h += btn(1, 1) + (from > 2 ? '<span>…</span>' : '');
+  for (let i = from; i <= to; i++) h += btn(i, i, false, i === currentPage);
+  if (to < total) h += (to < total - 1 ? '<span>…</span>' : '') + btn(total, total);
+  p.innerHTML = h + btn('›', currentPage + 1, currentPage === total);
+}
+function goPage(n) { currentPage = n; renderRefs(); $('refs').scrollIntoView({ block: 'start' }); }
+function jumpTo(id) {
+  activeCluster = null; $('refSearch').value = ''; $('clusterSel').value = '';
+  document.querySelectorAll('.topic').forEach(li => li.classList.remove('active'));
+  applyView(false);
+  const idx = viewRefs.findIndex(r => r.id === id);
+  if (idx < 0) return;
+  currentPage = Math.floor(idx / PAGE_SIZE) + 1; renderRefs();
+  const el = document.getElementById('ref-' + id);
+  if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+}
+
+// ====================================================
+// DIŞA AKTARMA
+// ====================================================
+function clusterName(r) {
+  const k = clusterOf(r);
+  return k == null ? '' : `K${k + 1} (${analysis.topics.clusters[k].keywords.slice(0, 3).join(', ')})`;
+}
+function buildText() {
+  return viewRefs.map((r, i) => {
+    const a = (r.authors || []).join(', ') || 'Yazar bilgisi yok';
+    return `[${i + 1}] ${a} (${r.year || 't.y.'}). ${r.title}.${r.journal ? ' ' + r.journal + '.' : ''}${r.doi ? ' ' + r.doi : ''}`;
   }).join('\n');
 }
-function exportRefs() {
-  const blob = new Blob([buildRefText()],{type:'text/plain;charset=utf-8'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href=url; a.download='referanslar.txt'; a.click();
-  URL.revokeObjectURL(url);
+function download(name, content, type) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+function fileBase() { return 'referanslar_' + (currentAuthor ? currentAuthor.name.replace(/[^\p{L}\p{N}]+/gu, '_') : 'liste'); }
+function exportTxt() { download(fileBase() + '.txt', buildText(), 'text/plain;charset=utf-8'); }
 function exportCsv() {
-  const cols = ['No','Başlık','Yazarlar','Yıl','Dergi/Kaynak','Tür','Açık Erişim','Kaç Eserde Kullanıldı','DOI','OpenAlex ID'];
-  const q = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
-  const rows = filteredRefs.map((r,i) => [i+1, r.title, (r.authors||[]).join('; '), r.year, r.journal, getTypeLabel(r.type), r.is_oa?'Evet':'Hayır', r.used_in||1, r.doi, r.id].map(q).join(';'));
-  const csv = '\uFEFF' + [cols.map(q).join(';'), ...rows].join('\r\n');
-  const blob = new Blob([csv],{type:'text/csv;charset=utf-8'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href=url; a.download='referanslar.csv'; a.click();
-  URL.revokeObjectURL(url);
+  const cols = ['No', 'Başlık', 'Yazarlar', 'Yıl', 'Dergi/Kaynak', 'Tür', 'Açık Erişim', 'Kaç Eserde Kullanıldı', 'Konu Kümesi (YZ)', 'DOI', 'OpenAlex ID'];
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = viewRefs.map((r, i) => [i + 1, r.title, (r.authors || []).join('; '), r.year, r.journal, typeLabel(r.type),
+    r.is_oa ? 'Evet' : 'Hayır', r.used_in || 1, clusterName(r), r.doi, r.id].map(q).join(';'));
+  download(fileBase() + '.csv', '﻿' + [cols.map(q).join(';'), ...rows].join('\r\n'), 'text/csv;charset=utf-8');
 }
 function copyRefs() {
-  navigator.clipboard.writeText(buildRefText()).then(() => {
-    showInfo(`${filteredRefs.length} referans panoya kopyalandı.`);
-    setTimeout(clearAlerts, 3000);
+  navigator.clipboard.writeText(buildText()).then(() => {
+    showInfo(`${fmt(viewRefs.length)} kaynak panoya kopyalandı.`);
+    setTimeout(() => $('noticeInfo').classList.remove('show'), 3000);
   });
 }
-
-// ====================================================
-// YARDIMCILAR
-// ====================================================
-function getTypeClass(t) { return {article:'type-article',book:'type-book','book-chapter':'type-book-chapter'}[t]||'type-other'; }
-function getTypeLabel(t) { return {article:'Makale',book:'Kitap','book-chapter':'Kitap Bölümü',dissertation:'Tez',preprint:'Ön Baskı',review:'Derleme','conference-paper':'Bildiri',proceedings:'Bildiri Kitabı',dataset:'Veri Seti',report:'Rapor',editorial:'Editoryal',letter:'Mektup',erratum:'Düzeltme',other:'Diğer'}[t]||t||'Diğer'; }
-function escHtml(s) { if(s==null)return''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function truncate(s,n) { if(!s)return''; return s.length>n?s.slice(0,n)+'…':s; }
 </script>
 </body>
 </html>
