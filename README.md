@@ -12,6 +12,55 @@ Bir akademisyenin **seçilen dönemde (varsayılan son 1 yıl) yayımladığı e
 - Sayısal özet: kaynak yaşı, yıl dağılımı grafiği, açık erişim oranı, en çok başvurulan dergi ve yazarlar
 - Sonuçları TXT veya **Excel'de açılan CSV** olarak indirme
 
+## YBS311 Bilgisayar Ağları ödevi ile ilişkisi
+
+Önerilen konu başlığı: **"Yapay Zekâ Destekli Akademik Kaynak Analizinde REST API İletişiminin Ağ Performansı: OpenAlex Örneği"**
+
+Uygulama iki parçadan oluşur:
+- **Kaynak analizi** sekmesi: yapay zekâ ile kaynak analizi (konu kümeleri, bilim alanı modelleri).
+- **Ağ analizi** sekmesi: uygulamanın OpenAlex sunucusuyla HTTPS üzerinden kurduğu iletişimin ölçümü.
+
+### Ağ ölçümleri (`ag_olcum.py`)
+Her HTTPS isteği aşama aşama ölçülür ve OSI katmanlarıyla eşleştirilir:
+
+| Aşama | OSI katmanı | Ne ölçülür |
+|---|---|---|
+| DNS çözümleme | 3 - Ağ | api.openalex.org adının IP adresine çevrilme süresi |
+| TCP bağlantısı | 4 - Taşıma | 3'lü el sıkışma (SYN, SYN-ACK, ACK) süresi |
+| TLS el sıkışma | 5/6 - Oturum, Sunum | şifreli oturumun kurulma süresi, TLS sürümü, şifre takımı |
+| TTFB | 7 - Uygulama | HTTP isteği gönderildikten ilk bayt gelene kadar geçen süre |
+| İndirme | 4/7 | yanıt gövdesinin alınma süresi, aktarılan bayt, gzip oranı |
+
+Ayrıca her aramanın sonunda "Bu aramanın ağ trafiği" paneli o aramada yapılan HTTP isteklerinin
+sayısını, süresini, aktarılan veriyi ve sıkıştırma kazancını gösterir.
+
+### Ağ deneyleri (`deney.py`, rapordaki sayısal veri)
+Windows'ta **`deney.bat`** dosyasına çift tıklayın (önce `baslat.bat` bir kez çalışmış olmalı) ya da:
+
+```bash
+python deney.py --etiket ev-wifi
+```
+
+| Deney | Karşılaştırma |
+|---|---|
+| D1 Bağlantı kurulumu | her istekte yeni bağlantı vs açık bağlantı (HTTP keep-alive) |
+| D2 Sıkıştırma | gzip vs sıkıştırmasız aktarım |
+| D3 Yanıt boyutu | sayfa başına 1, 10, 50, 100, 200 kayıt |
+| D4 Alan seçimi | tüm alanlar vs sadece gerekli alanlar (select) |
+| D5 Paralellik | 24 isteği 1, 2, 4, 8 iş parçacığıyla göndermek |
+
+Her koşul 20 kez tekrarlanır (yaklaşık 350 istek). Sonuçlar `veri/` klasörüne yazılır:
+`olcumler_*.csv` (her isteğin ham ölçümü), `ozet_*.csv` ve `ozet_*.json` (ortalama, medyan, p95, standart sapma).
+Farklı ağlarda (ev Wi-Fi, okul ağı, telefon hotspot'u) farklı etiketle çalıştırılırsa uygulama ağları karşılaştırır.
+
+**Yapay zekâ + ağ:** Deney verisiyle bir çoklu doğrusal regresyon modeli eğitilir. Model, aktarılan
+veri miktarına ve bağlantı türüne göre bir isteğin ne kadar sürmesi gerektiğini tahmin eder (R², MAE raporlanır).
+Beklenenden çok yavaş istekler sağlam z-skoru ile **anormal** olarak işaretlenir. Model `model/ag_modeli.json`
+dosyasına kaydedilir ve uygulama her aramadaki istekleri bu modele göre değerlendirir.
+
+> Not: Ölçümler bilgisayarınızda bir vekil sunucu (proxy) tanımlıysa onun üzerinden yapılır ve bu durum
+> sonuçlarda belirtilir. Rapordaki ölçümler için vekilsiz, normal bir internet bağlantısı kullanın.
+
 ## Yapay zekâ nasıl çalışıyor?
 
 `yz_analiz.py` dosyası, hiçbir ek kütüphane ya da API anahtarı kullanmadan bilgisayarınızda çalışır:
@@ -111,10 +160,14 @@ Windows örneği: `set OPENALEX_MAILTO=adiniz@ornek.com` yazıp ardından `basla
 
 ```
 app.py               Flask sunucusu ve API uç noktaları
+ag_olcum.py          HTTPS isteğinin aşama aşama ölçümü, OSI eşleştirmesi
+deney.py             Ağ performansı deneyleri + yanıt süresi modeli
 yz_analiz.py         Yapay zekâ: TF-IDF + K-Means konu kümeleme, istatistikler, model kullanımı
 egit.py              Bilim alanı modellerini eğitir ve test eder
 model/               Eğitilmiş model ve eğitim raporu
 openalex_client.py   OpenAlex API istemcisi (sayfalama, tekrar deneme)
 templates/index.html Arayüz
 baslat.bat / .sh     Tek tıkla kurulum ve çalıştırma
+egit.bat, deney.bat  Model eğitimi ve ağ deneyleri (çift tıkla)
+veri/                Ağ deneylerinin ölçüm dosyaları (CSV/JSON)
 ```

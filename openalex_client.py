@@ -2,6 +2,9 @@
 OpenAlex API İstemcisi
 Akademisyenlerin son 1 yılda kullandığı referansları getirir.
 """
+import gzip
+import json
+import threading
 import time
 from datetime import datetime, timedelta
 
@@ -29,11 +32,42 @@ class OpenAlexClient:
         agent = "AkademikReferansBulucu/1.1"
         if self.mailto:
             agent += f" (mailto:{self.mailto})"
-        self.session.headers.update({"User-Agent": agent})
+        self.session.headers.update({"User-Agent": agent, "Accept-Encoding": "gzip"})
+        self._yerel = threading.local()
 
     # ------------------------------------------------------------------ #
     #  TEMEL İSTEK (hata durumunda tekrar dener)                          #
     # ------------------------------------------------------------------ #
+    # ------------------------------------------------------------------ #
+    #  AĞ TRAFİĞİ KAYDI: her isteğin süresi, boyutu ve durumu              #
+    # ------------------------------------------------------------------ #
+    def log_baslat(self):
+        """Bu iş parçacığında (tarayıcıdan gelen tek bir istek) ağ kaydını başlatır."""
+        self._yerel.kayit = []
+
+    def log_al(self) -> list:
+        kayit = getattr(self._yerel, "kayit", None) or []
+        self._yerel.kayit = None
+        return kayit
+
+    def _kaydet(self, satir: dict):
+        kayit = getattr(self._yerel, "kayit", None)
+        if kayit is not None:
+            kayit.append(satir)
+
+    @staticmethod
+    def _aciklama(endpoint: str, params: dict) -> str:
+        f = params.get("filter", "")
+        if f.startswith("openalex:"):
+            return f"referans ayrıntıları ({f.count('|') + 1} kayıt)"
+        if "authorships.author.id" in f:
+            return "yazarın eserleri" + (f", sayfa {params['page']}" if params.get("page", 1) != 1 else "")
+        if endpoint == "authors":
+            return "yazar arama"
+        if endpoint == "institutions":
+            return "kurum listesi"
+        return endpoint
+
     def _get(self, endpoint: str, params: dict = None) -> dict:
         params = dict(params or {})
         if self.mailto:
@@ -44,8 +78,22 @@ class OpenAlexClient:
 
         last_exc = None
         for attempt in range(self.max_retries):
+            t0 = time.perf_counter()
             try:
-                resp = self.session.get(url, params=params, timeout=self.timeout)
+                # stream=True: gövdeyi ham (sıkıştırılmış) haliyle okuyup ağdan gelen
+                # gerçek bayt sayısını ölçebilmek için
+                resp = self.session.get(url, params=params, timeout=self.timeout, stream=True)
+                t_ilk = time.perf_counter()
+                ham = resp.raw.read(decode_content=False)
+                t_son = time.perf_counter()
+                kodlama = (resp.headers.get("Content-Encoding") or "").lower()
+                govde = gzip.decompress(ham) if kodlama == "gzip" and ham[:2] == b"\x1f\x8b" else ham
+                self._kaydet({
+                    "endpoint": endpoint, "aciklama": self._aciklama(endpoint, params),
+                    "durum": resp.status_code, "deneme": attempt + 1,
+                    "ttfb_ms": round((t_ilk - t0) * 1000, 1), "toplam_ms": round((t_son - t0) * 1000, 1),
+                    "aktarilan_bayt": len(ham), "acilmis_bayt": len(govde), "kodlama": kodlama or "yok",
+                })
                 # 429 = çok fazla istek, 5xx = sunucu hatası -> bekleyip tekrar dene
                 if resp.status_code == 429 or resp.status_code >= 500:
                     wait = float(resp.headers.get("Retry-After", 1 + attempt * 2))
@@ -53,8 +101,10 @@ class OpenAlexClient:
                     time.sleep(min(wait, 10))
                     continue
                 resp.raise_for_status()
-                return resp.json()
+                return json.loads(govde)
             except (requests.ConnectionError, requests.Timeout) as exc:
+                self._kaydet({"endpoint": endpoint, "durum": 0, "deneme": attempt + 1, "hata": type(exc).__name__,
+                              "toplam_ms": round((time.perf_counter() - t0) * 1000, 1), "aktarilan_bayt": 0, "acilmis_bayt": 0})
                 last_exc = exc
                 time.sleep(1 + attempt * 2)
         raise last_exc or RuntimeError("OpenAlex isteği başarısız")

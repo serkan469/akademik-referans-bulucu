@@ -6,6 +6,8 @@ Akademik Referans Bulucu - Flask Uygulaması
     macOS / Linux: ./baslat.sh
     Elle         : python app.py   -> tarayıcıda http://127.0.0.1:5000 açılır
 """
+import glob
+import json
 import os
 import threading
 import webbrowser
@@ -15,6 +17,7 @@ from flask import Flask, jsonify, render_template, request
 
 from openalex_client import OpenAlexClient, days_ago
 from yz_analiz import analiz_et
+from ag_olcum import ag_testi, trafik_ozeti
 
 # ============================================================
 # ⚙️  AYARLAR
@@ -98,6 +101,7 @@ def api_references():
     days = max(30, min(days, 3650))  # 1 ay ile 10 yıl arası
     from_date = days_ago(days)
 
+    client.log_baslat()  # bu aramanın ağ trafiğini kaydet
     try:
         # 1) Seçilen dönemdeki eserlerin tamamını çek
         works = client.get_author_works(author_id, from_date=from_date)
@@ -112,6 +116,7 @@ def api_references():
                 "days": days,
                 # Dönemde eser yoksa kullanıcıya en son eserin tarihini söyleyelim
                 "latest": client.get_latest_work(author_id),
+                "network": trafik_ozeti(client.log_al()),
             })
 
         # 2) Tüm referansları topla ve her birinin kaç eserde geçtiğini say
@@ -159,12 +164,43 @@ def api_references():
                 "max_refs": MAX_REFERENCES,
             },
             "analysis": analiz_et(references),
+            "network": trafik_ozeti(client.log_al()),
             "from_date": from_date,
             "days": days,
         })
 
     except Exception as exc:
+        client.log_al()
         return jsonify({"error": f"Referans alınamadı: {exc}"}), 502
+
+
+# ------------------------------------------------------------------ #
+#  API: Canlı ağ testi (OSI katmanları)                                #
+# ------------------------------------------------------------------ #
+@app.route("/api/network-test")
+def api_network_test():
+    try:
+        return jsonify(ag_testi(5))
+    except Exception as exc:
+        return jsonify({"error": f"Ağ testi yapılamadı: {exc}"}), 502
+
+
+# ------------------------------------------------------------------ #
+#  API: deney.py ile yapılan ağ deneylerinin sonuçları                 #
+# ------------------------------------------------------------------ #
+@app.route("/api/experiments")
+def api_experiments():
+    klasor = os.path.join(os.path.dirname(os.path.abspath(__file__)), "veri")
+    sonuclar = []
+    for yol in sorted(glob.glob(os.path.join(klasor, "ozet_*.json")), reverse=True):
+        try:
+            with open(yol, encoding="utf-8") as f:
+                d = json.load(f)
+            d["dosya"] = os.path.basename(yol)
+            sonuclar.append(d)
+        except (OSError, ValueError):
+            continue
+    return jsonify({"runs": sonuclar})
 
 
 def _open_browser(url: str) -> None:

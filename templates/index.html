@@ -170,7 +170,26 @@ footer { text-align: center; font-size: .8rem; color: var(--muted); padding: 20p
 .tip { position: fixed; pointer-events: none; z-index: 50; background: #222831; color: #fff; padding: 5px 8px; border-radius: 3px; font-size: .8rem; opacity: 0; max-width: 260px; }
 .tip.show { opacity: 1; }
 
+/* Sekmeler ve ağ analizi */
+.tabs { display: flex; gap: 4px; }
+.tabs a { color: #fff; opacity: .75; text-decoration: none; padding: 4px 10px; border-radius: 4px; font-size: .9rem; }
+.tabs a.on { opacity: 1; background: rgba(255,255,255,.18); }
+.stack { display: flex; height: 22px; border-radius: 3px; overflow: hidden; background: #eef0f3; }
+.stack span { height: 100%; border-right: 2px solid #fff; }
+.stack span:last-child { border-right: 0; }
+.stackrow { display: grid; grid-template-columns: 150px 1fr 80px; gap: 10px; align-items: center; margin: 8px 0; font-size: .9rem; }
+.stackrow .t { text-align: right; font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .8rem; color: var(--text-2); margin: 6px 0 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.inline-bar { display: inline-block; height: 8px; background: var(--mark); border-radius: 0 2px 2px 0; vertical-align: middle; margin-right: 6px; }
+.flag { color: #b42318; font-weight: 600; }
+.exp-block { margin-top: 16px; }
+.exp-block h4 { font-size: .95rem; margin-bottom: 6px; }
+pre.cmd { background: #f6f7f9; border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; font-size: .85rem; overflow-x: auto; margin: 6px 0; }
+
 @media (max-width: 760px) {
+  .stackrow { grid-template-columns: 1fr; gap: 2px; }
+  .stackrow .t { text-align: left; }
   .page { padding: 14px 12px 40px; }
   .topbar #today { display: none; }
   .query { grid-template-columns: 1fr; }
@@ -190,12 +209,16 @@ footer { text-align: center; font-size: .8rem; color: var(--muted); padding: 20p
 <header class="topbar">
   <div class="in">
     <h1>Akademik Referans Bulucu</h1>
-    <span>OpenAlex verisiyle akademisyenlerin kullandığı kaynaklar</span>
+    <nav class="tabs">
+      <a href="#" id="tabSearch" class="on" onclick="showView('search'); return false;">Kaynak analizi</a>
+      <a href="#" id="tabNet" onclick="showView('net'); return false;">Ağ analizi</a>
+    </nav>
     <span id="today"></span>
   </div>
 </header>
 
 <div class="page">
+<div id="viewSearch">
 
   <!-- ARAMA -->
   <section class="panel">
@@ -396,7 +419,31 @@ footer { text-align: center; font-size: .8rem; color: var(--muted); padding: 20p
     </section>
 
     </div>
+
+    <section class="panel" id="netPanel" style="display:none">
+      <h3>Bu aramanın ağ trafiği</h3>
+      <div class="stats" id="netStats"></div>
+      <p class="note" id="netNote"></p>
+      <details style="margin-top:8px"><summary class="linkish" style="text-decoration:none">İstekleri tek tek göster</summary>
+        <table class="data" style="margin-top:8px"><thead><tr><th>#</th><th>Uç nokta</th><th>Durum</th><th style="text-align:right">Süre (ms)</th><th style="text-align:right">Beklenen (ms)</th><th style="text-align:right">Aktarılan / açılmış KB</th><th></th></tr></thead><tbody id="netRows"></tbody></table>
+      </details>
+    </section>
   </article>
+
+</div><!-- /viewSearch -->
+
+<div id="viewNet" style="display:none">
+  <section class="panel">
+    <h3>Canlı ağ testi</h3>
+    <p class="note" style="margin:0 0 10px">Bu bilgisayardan api.openalex.org adresine 5 kez yeni bağlantıyla, 5 kez açık (keep-alive) bağlantıyla istek gönderilir ve isteğin her aşaması ölçülür.</p>
+    <button class="btn" id="netBtn" onclick="runNetTest()">Testi başlat</button>
+    <div id="netResult"></div>
+  </section>
+  <section class="panel">
+    <h3>Ağ deneyleri</h3>
+    <div id="expResult"><p class="note">Yükleniyor...</p></div>
+  </section>
+</div>
 
   <footer>Veri kaynağı: <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a></footer>
 </div>
@@ -584,6 +631,7 @@ function renderArticle(author, data) {
   $('kicker').textContent = periodText(data.days).replace(/^s/, 'S');
   $('emptyActions').style.display = 'none';
   $('articleBody').style.display = st.total_works ? '' : 'none';
+  renderNetwork(data.network);
   $('artTitle').textContent = author.name;
   $('byline').innerHTML = `${escHtml(author.institution)} · ${fromStr} ile bugün arasında yayımlanan eserler`
     + (author.orcid ? ` · <a href="${escHtml(author.orcid)}" target="_blank" rel="noopener">ORCID</a>` : '')
@@ -948,6 +996,158 @@ function copyRefs() {
     showInfo(`${fmt(viewRefs.length)} kaynak panoya kopyalandı.`);
     setTimeout(() => $('noticeInfo').classList.remove('show'), 3000);
   });
+}
+
+// ====================================================
+// AĞ ANALİZİ
+// ====================================================
+const ms = v => (v == null ? '—' : `${TR.format(Math.round(v))} ms`);
+const kb = v => (v == null ? '—' : `${(Math.round(v * 10) / 10).toLocaleString('tr-TR')} KB`);
+const PHASES = [['dns_ms', 'DNS çözümleme', 'var(--k1)'], ['tcp_ms', 'TCP bağlantısı', 'var(--k2)'], ['tunel_ms', 'Vekil tüneli', 'var(--k7)'],
+                ['tls_ms', 'TLS el sıkışma', 'var(--k3)'], ['ttfb_ms', 'İlk bayt (TTFB)', 'var(--k4)'], ['indirme_ms', 'İndirme', 'var(--k5)']];
+
+function showView(v) {
+  $('viewSearch').style.display = v === 'search' ? '' : 'none';
+  $('viewNet').style.display = v === 'net' ? '' : 'none';
+  $('tabSearch').classList.toggle('on', v === 'search');
+  $('tabNet').classList.toggle('on', v === 'net');
+  if (v === 'net' && !showView.loaded) { showView.loaded = true; loadExperiments(); }
+}
+
+// --- Aramanın kendi ağ trafiği
+function renderNetwork(n) {
+  const panel = $('netPanel');
+  if (!n) { panel.style.display = 'none'; return; }
+  panel.style.display = '';
+  const box = (v, l) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $('netStats').innerHTML =
+    box(fmt(n.istek_sayisi), 'HTTP isteği') + box(ms(n.toplam_ms), 'toplam ağ süresi') + box(ms(n.ortalama_ms), 'ortalama istek süresi') +
+    box(kb(n.aktarilan_kb), `aktarılan veri (açılınca ${kb(n.acilmis_kb)})`) +
+    box(n.model_var ? fmt(n.anormal_sayisi) : '—', 'anormal yavaş istek (YZ)');
+  $('netNote').textContent =
+    `En yavaş istek ${ms(n.en_yavas_ms)}. gzip sıkıştırması aktarılan veriyi ${pct(n.sikistirma_kazanci)} azalttı. ` +
+    (n.hata_sayisi ? `${n.hata_sayisi} istek hata döndü (429/5xx), ${n.yeniden_deneme} tanesi tekrar denendi. ` : 'Hata veya tekrar deneme olmadı. ') +
+    (n.model_var ? 'Beklenen süreler, deney.py ile eğitilen yanıt süresi modelinden gelir; beklenenden çok yavaş istekler işaretlenir.'
+                 : 'Anormal istek tespiti için önce deney.py (deney.bat) çalıştırılıp yanıt süresi modeli eğitilmelidir.');
+  $('netRows').innerHTML = n.istekler.map((k, i) => `<tr>
+    <td class="n">${i + 1}</td><td>/${escHtml(k.endpoint)} <span style="color:var(--muted)">${escHtml(k.aciklama || '')}</span></td><td>${k.durum || escHtml(k.hata || '')}</td>
+    <td class="n">${fmt(Math.round(k.toplam_ms))}</td><td class="n">${k.beklenen_ms != null ? fmt(Math.round(k.beklenen_ms)) : '—'}</td>
+    <td class="n">${kb(k.aktarilan_bayt / 1024)} / ${kb(k.acilmis_bayt / 1024)}</td>
+    <td>${k.anormal ? '<span class="flag">anormal</span>' : ''}</td></tr>`).join('');
+}
+
+// --- Canlı ağ testi
+async function runNetTest() {
+  const btn = $('netBtn'), out = $('netResult');
+  btn.disabled = true; btn.textContent = 'Ölçülüyor...';
+  out.innerHTML = '<div class="loading show" style="padding:20px 0"><div class="spinner"></div>10 istek gönderiliyor...</div>';
+  try {
+    const res = await fetch('/api/network-test');
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || res.status);
+    const max = Math.max(d.yeni_baglanti.toplam_ms, d.acik_baglanti.toplam_ms) || 1;
+    const used = PHASES.filter(p => d.yeni_baglanti[p[0]] > 0.05 || d.acik_baglanti[p[0]] > 0.05);
+    const row = (label, o) => `<div class="stackrow"><span>${label}</span>
+      <div class="stack" style="width:${Math.max(4, o.toplam_ms / max * 100)}%">${used.map(p => `<span title="${p[1]}: ${ms(o[p[0]])}" style="width:${o[p[0]] / o.toplam_ms * 100}%; background:${p[2]}"></span>`).join('')}</div>
+      <span class="t">${ms(o.toplam_ms)}</span></div>`;
+    const o = d.ornek;
+    out.innerHTML =
+      (d.vekil ? '<p class="notice info show" style="margin:12px 0 0">Bu bilgisayarda bir vekil sunucu (proxy) tanımlı. DNS ve TCP süreleri vekil sunucuya aittir.</p>' : '') +
+      `<h4 style="margin:16px 0 4px; font-size:.95rem">Bir isteğin aşamaları (${d.tekrar} ölçümün ortalaması)</h4>` +
+      `<div class="legend">${used.map(p => `<span><i style="background:${p[2]}"></i>${p[1]}</span>`).join('')}</div>` +
+      row('Yeni bağlantı', d.yeni_baglanti) + row('Açık bağlantı (keep-alive)', d.acik_baglanti) +
+      `<table class="data" style="margin-top:10px"><thead><tr><th>Aşama</th><th style="text-align:right">Yeni bağlantı</th><th style="text-align:right">Açık bağlantı</th></tr></thead><tbody>` +
+      PHASES.concat([['toplam_ms', 'Toplam']]).map(p => `<tr${p[0] === 'toplam_ms' ? ' class="group"' : ''}><td>${p[1]}</td><td class="n">${ms(d.yeni_baglanti[p[0]])}</td><td class="n">${ms(d.acik_baglanti[p[0]])}</td></tr>`).join('') +
+      `</tbody></table>
+      <p class="note">Bağlantıyı açık tutmak bir isteği ${(d.yeni_baglanti.toplam_ms / (d.acik_baglanti.toplam_ms || 1)).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kat hızlandırdı: DNS, TCP ve TLS adımları her istekte tekrarlanmıyor.</p>
+      <h4 style="margin:18px 0 6px; font-size:.95rem">OSI katmanlarına göre ölçüm</h4>
+      <table class="data"><thead><tr><th>Katman</th><th>Protokol</th><th>Ölçüm</th></tr></thead><tbody>` +
+      d.osi.map(r => `<tr><td style="white-space:nowrap">${escHtml(r.katman)}</td><td>${escHtml(r.protokol)}</td><td>${escHtml(r.olcum)}</td></tr>`).join('') +
+      `</tbody></table>
+      <p class="note">Bağlantı bilgisi: ${escHtml(o.http_surumu)}, ${escHtml(o.tls_surumu || '')} (${escHtml(o.sifre_takimi || '')}), ${escHtml(o.ip_surumu || '')} ${escHtml(o.uzak_ip || '')}:${o.uzak_port}, yerel port ${o.yerel_port}.</p>`;
+  } catch (e) {
+    out.innerHTML = `<p class="notice show" style="margin-top:12px">Ağ testi yapılamadı: ${escHtml(e.message)}</p>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Testi tekrarla';
+  }
+}
+
+// --- deney.py sonuçları
+let expRuns = [];
+async function loadExperiments() {
+  const out = $('expResult');
+  try {
+    const res = await fetch('/api/experiments');
+    expRuns = (await res.json()).runs || [];
+  } catch (e) { expRuns = []; }
+  if (!expRuns.length) {
+    out.innerHTML = `<p>Henüz deney sonucu yok. Deneyleri başlatmak için proje klasöründeki <b>deney.bat</b> dosyasına çift tıklayın ya da komut satırında şunu çalıştırın:</p>
+      <pre class="cmd">.venv\\Scripts\\python deney.py --etiket ev-wifi</pre>
+      <p class="note">Yaklaşık 350 istek gönderilir ve birkaç dakika sürer. Farklı ağlarda (ev Wi-Fi, okul ağı, telefon hotspot'u) farklı etiketlerle çalıştırıp sonuçları karşılaştırabilirsiniz. Bittiğinde bu sayfayı yenileyin.</p>`;
+    return;
+  }
+  out.innerHTML = `<div class="toolbar"><select id="runSel" onchange="renderRun(+this.value)">` +
+    expRuns.map((r, i) => `<option value="${i}">${escHtml(r.etiket)} · ${escHtml(r.tarih)} · ${fmt(r.toplam_istek)} istek</option>`).join('') +
+    `</select></div><div id="runBody"></div><div id="runCompare"></div>`;
+  renderRun(0);
+  renderCompare();
+}
+
+function renderRun(i) {
+  const r = expRuns[i], m = r.model, e = r.ortam;
+  const groups = {};
+  r.ozet.forEach(o => (groups[o.deney] = groups[o.deney] || []).push(o));
+  const desc = {
+    'D1 Bağlantı': 'Her istekte yeni TCP + TLS bağlantısı açmak ile tek bağlantıyı açık tutmak (HTTP keep-alive).',
+    'D2 Sıkıştırma': 'Aynı yanıtın gzip ile sıkıştırılmış ve sıkıştırılmamış aktarımı (100 kayıt).',
+    'D3 Yanıt boyutu': 'Sayfa başına kayıt sayısı arttıkça aktarılan veri ve süre.',
+    'D4 Alan seçimi': 'Uygulama katmanında sadece gereken alanları istemek (select parametresi).',
+    'D5 Paralellik': 'Paralel iş parçacıklarında tek tek isteklerin süresi (toplam süre aşağıdaki tabloda).',
+  };
+  let h = `<p class="note" style="margin-top:0">${escHtml(e.isletim_sistemi)} · Python ${escHtml(e.python)} · ${escHtml(e.http_surumu || '')}, ${escHtml(e.tls_surumu || '')}, ${escHtml(e.ip_surumu || '')} · ${fmt(r.tekrar)} tekrar · ${fmt(r.sure_sn)} sn sürdü</p>` +
+    (e.vekil ? '<p class="notice info show">Bu ölçümler bir vekil sunucu üzerinden yapılmış; rapor için kendi bilgisayarınızda vekilsiz ölçüm alın.</p>' : '');
+  Object.entries(groups).forEach(([g, rows]) => {
+    const max = Math.max(...rows.map(x => x.ortalama_ms));
+    h += `<div class="exp-block"><h4>${escHtml(g)}</h4><p class="note" style="margin:0 0 6px">${desc[g] || ''}</p>
+      <table class="data"><thead><tr><th>Koşul</th><th style="text-align:right">n</th><th>Ortalama süre</th><th style="text-align:right">Medyan</th><th style="text-align:right">p95</th><th style="text-align:right">Std</th><th style="text-align:right">Aktarılan</th></tr></thead><tbody>` +
+      rows.map(x => `<tr><td>${escHtml(x.kosul)}</td><td class="n">${x.n}</td>
+        <td style="white-space:nowrap"><span class="inline-bar" style="width:${x.ortalama_ms / max * 120}px"></span>${ms(x.ortalama_ms)}</td>
+        <td class="n">${ms(x.medyan_ms)}</td><td class="n">${ms(x.p95_ms)}</td><td class="n">${ms(x.std_ms)}</td><td class="n">${kb(x.ort_aktarilan_kb)}</td></tr>`).join('') +
+      `</tbody></table></div>`;
+  });
+  const par = [1, 2, 4, 8].map(n => { const g = r.paralellik.filter(p => p.is_parcacigi === n); return { n, ms: g.reduce((a, p) => a + p.toplam_sure_ms, 0) / g.length, e: g.reduce((a, p) => a + p.hata_429, 0) }; });
+  h += `<div class="exp-block"><h4>D5 Paralellik: 24 isteğin toplam süresi</h4><table class="data"><thead><tr><th>İş parçacığı</th><th>Toplam süre (ort.)</th><th style="text-align:right">Hızlanma</th><th style="text-align:right">429 hatası</th></tr></thead><tbody>` +
+    par.map(p => `<tr><td>${p.n}</td><td><span class="inline-bar" style="width:${p.ms / par[0].ms * 120}px"></span>${ms(p.ms)}</td><td class="n">${(par[0].ms / p.ms).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kat</td><td class="n">${p.e}</td></tr>`).join('') +
+    `</tbody></table></div>`;
+  h += `<div class="exp-block"><h4>Yapay zekâ: yanıt süresi tahmini ve anomali tespiti</h4>
+    <table class="data"><tbody>
+      <tr><td>Model</td><td>${escHtml(m.algoritma)}</td></tr>
+      <tr><td>Girdiler</td><td>Aktarılan KB, açılmış KB, yeni bağlantı mı</td></tr>
+      <tr><td>Eğitim / test isteği</td><td>${fmt(m.egitim_n)} / ${fmt(m.test_n)}</td></tr>
+      <tr><td>R² (açıklanan varyans)</td><td><b>${m.r2.toLocaleString('tr-TR')}</b></td></tr>
+      <tr><td>Ortalama mutlak hata (MAE)</td><td><b>${ms(m.mae_ms)}</b> (sadece ortalamayı tahmin eden taban model: ${ms(m.taban_mae_ms)})</td></tr>
+      <tr><td>Anormal yavaş istek</td><td>${fmt(m.anomali_sayisi)} (${pct1(m.anomali_orani)}), sağlam z-skoru &gt; ${String(m.z_esigi).replace('.', ',')}</td></tr>
+    </tbody></table>` +
+    (m.anomaliler.length ? `<table class="data" style="margin-top:8px"><thead><tr><th>Deney</th><th>Koşul</th><th style="text-align:right">Gerçek</th><th style="text-align:right">Beklenen</th><th style="text-align:right">z</th></tr></thead><tbody>` +
+      m.anomaliler.slice(0, 6).map(a => `<tr><td>${escHtml(a.deney)}</td><td>${escHtml(a.kosul)}</td><td class="n">${ms(a.gercek_ms)}</td><td class="n">${ms(a.beklenen_ms)}</td><td class="n">${String(a.z).replace('.', ',')}</td></tr>`).join('') + '</tbody></table>' : '') +
+    `<p class="note">Ham veriler: veri/olcumler_${escHtml(r.dosya.replace(/^ozet_|\.json$/g, ''))}.csv (Excel ile açılır).</p></div>`;
+  $('runBody').innerHTML = h;
+}
+
+function renderCompare() {
+  if (expRuns.length < 2) { $('runCompare').innerHTML = ''; return; }
+  const get = (r, d, k) => (r.ozet.find(o => o.deney === d && o.kosul === k) || {}).ortalama_ms;
+  const rows = [
+    ['Yeni bağlantı (ort. ms)', r => ms(get(r, 'D1 Bağlantı', 'Yeni bağlantı'))],
+    ['Açık bağlantı (ort. ms)', r => ms(get(r, 'D1 Bağlantı', 'Açık bağlantı (keep-alive)'))],
+    ['gzip (ort. ms)', r => ms(get(r, 'D2 Sıkıştırma', 'gzip'))],
+    ['Sıkıştırmasız (ort. ms)', r => ms(get(r, 'D2 Sıkıştırma', 'Sıkıştırmasız'))],
+    ['Tüm alanlar (ort. ms)', r => ms(get(r, 'D4 Alan seçimi', 'Tüm alanlar'))],
+    ['Model R²', r => r.model.r2.toLocaleString('tr-TR')],
+  ];
+  $('runCompare').innerHTML = `<div class="exp-block"><h4>Ağların karşılaştırması</h4><table class="data"><thead><tr><th>Ölçüt</th>` +
+    expRuns.map(r => `<th style="text-align:right">${escHtml(r.etiket)}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(([l, f]) => `<tr><td>${l}</td>${expRuns.map(r => `<td class="n">${f(r)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
 }
 </script>
 </body>
