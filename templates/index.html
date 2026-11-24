@@ -267,6 +267,7 @@ footer { margin-top: 60px; border-top: 1px solid var(--rule); padding-top: 14px;
           <option value="365" selected>Son 1 yıl</option>
           <option value="730">Son 2 yıl</option>
           <option value="1825">Son 5 yıl</option>
+          <option value="3650">Son 10 yıl</option>
         </select>
       </div>
     </div>
@@ -382,6 +383,9 @@ footer { margin-top: 60px; border-top: 1px solid var(--rule); padding-top: 14px;
     </section>
 
     <div class="figures-row" id="keyFigures"></div>
+    <p id="emptyActions" style="display:none; padding:18px 0;"></p>
+
+    <div id="articleBody">
 
     <div class="two-col">
       <figure>
@@ -450,6 +454,7 @@ footer { margin-top: 60px; border-top: 1px solid var(--rule); padding-top: 14px;
       <h4>Yöntem notu</h4>
       <p id="methodText"></p>
     </section>
+    </div>
   </article>
 
   <footer>
@@ -571,13 +576,30 @@ async function searchAuthor() {
   } finally { $('searchBtn').disabled = false; }
 }
 
-let candidates = [];
+let candidates = [], mergedCandidates = [];
+const normName = s => (s || '').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ı ]/g, '').trim();
 function renderCandidates(authors) {
   candidates = authors;
+  // Aynı isim + aynı kurum: OpenAlex aynı kişiyi birden fazla profile bölmüş olabilir
+  const groups = {};
+  authors.forEach((a, i) => { const k = normName(a.name) + '|' + normName(a.institution); (groups[k] = groups[k] || []).push(i); });
+  const dupGroups = Object.values(groups).filter(g => g.length > 1);
+  mergedCandidates = dupGroups.map(g => {
+    const list = g.map(i => authors[i]);
+    return { id: list.map(a => a.id).join(','), name: list[0].name, institution: list[0].institution, country: list[0].country,
+      orcid: (list.find(a => a.orcid) || {}).orcid || '', works_count: list.reduce((t, a) => t + a.works_count, 0),
+      cited_by_count: list.reduce((t, a) => t + a.cited_by_count, 0), merged: list.length, profiles: list.map(a => a.id) };
+  });
+  const firstOf = {}; dupGroups.forEach((g, gi) => { firstOf[g[0]] = gi; });
   $('candCount').textContent = `${authors.length} kayıt — incelemek istediğinizi seçin`;
-  $('candidates').innerHTML = authors.map((a, i) => `
+  $('candidates').innerHTML = authors.map((a, i) => (firstOf[i] != null ? `
+    <tr><td colspan="3" style="background:var(--paper-2); border-left:3px solid var(--accent);">
+      <div style="display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap;">
+        <span style="font-size:.92rem;"><b>${escHtml(a.name)}</b> için aynı kurumda <b>${mergedCandidates[firstOf[i]].merged} profil</b> var. OpenAlex bazen aynı kişiyi birden fazla profile böler; birlikte incelemek daha doğru sonuç verir.</span>
+        <button class="btn-ghost" style="border-color:var(--ink)" onclick="loadReferences(mergedCandidates[${firstOf[i]}])">Profilleri birleştirerek incele →</button>
+      </div></td></tr>` : '') + `
     <tr>
-      <td><div class="name">${escHtml(a.name)}</div><div class="inst">${escHtml(a.institution)}${a.country ? ' · ' + escHtml(a.country) : ''}</div></td>
+      <td><div class="name">${escHtml(a.name)}</div><div class="inst">${escHtml(a.institution)}${a.country ? ' · ' + escHtml(a.country) : ''} · <span class="num">${escHtml(a.id)}</span></div></td>
       <td class="figs num">${fmt(a.works_count)} eser<br>${fmt(a.cited_by_count)} atıf</td>
       <td class="act"><button class="btn-ghost" onclick="loadReferences(candidates[${i}])">İncele →</button></td>
     </tr>`).join('');
@@ -615,21 +637,39 @@ async function loadReferences(author) {
 // MAKALEYİ OLUŞTUR
 // ====================================================
 function periodText(days) {
-  return ({ 90:'son 3 ay', 180:'son 6 ay', 365:'son 1 yıl', 730:'son 2 yıl', 1825:'son 5 yıl' })[days] || `son ${days} gün`;
+  return ({ 90:'son 3 ay', 180:'son 6 ay', 365:'son 1 yıl', 730:'son 2 yıl', 1825:'son 5 yıl', 3650:'son 10 yıl' })[days] || `son ${days} gün`;
 }
 function renderArticle(author, data) {
   const st = data.stats || {}, a = data.analysis, s = a ? a.stats : null, t = a ? a.topics : null;
   const fromStr = new Date(data.from_date).toLocaleDateString('tr-TR', { day:'numeric', month:'long', year:'numeric' });
 
   $('kicker').textContent = `Kaynak profili · ${periodText(data.days)}`;
+  $('emptyActions').style.display = 'none';
+  $('articleBody').style.display = st.total_works ? '' : 'none';
   $('artTitle').textContent = author.name;
   $('byline').innerHTML = `${escHtml(author.institution)} · ${fromStr} ile bugün arasında yayımlanan eserler`
     + (author.orcid ? ` · <a href="${escHtml(author.orcid)}" target="_blank" rel="noopener">ORCID</a>` : '')
-    + ` · <a href="https://openalex.org/${escHtml(author.id)}" target="_blank" rel="noopener">OpenAlex</a>`;
+    + (author.merged
+        ? ` · ${author.merged} OpenAlex profili birleştirildi: ` + author.profiles.map(id => `<a href="https://openalex.org/${escHtml(id)}" target="_blank" rel="noopener">${escHtml(id)}</a>`).join(', ')
+        : ` · <a href="https://openalex.org/${escHtml(author.id)}" target="_blank" rel="noopener">OpenAlex</a>`);
 
   // --- Özet metni (sayılardan otomatik üretilir)
   if (!st.total_works) {
-    $('abstractText').textContent = `${author.name} adına ${fromStr} tarihinden bu yana OpenAlex'te kayıtlı bir eser bulunamadı. Dönemi genişletmeyi deneyin.`;
+    const L = data.latest || {};
+    const trDate = d => new Date(d).toLocaleDateString('tr-TR', { day:'numeric', month:'long', year:'numeric' });
+    $('abstractText').textContent = `${author.name} adına ${fromStr} tarihinden bu yana OpenAlex'te kayıtlı bir eser bulunamadı. ` +
+      (L.latest_date ? `OpenAlex'teki toplam ${fmt(L.total)} eserinin en yenisi ${trDate(L.latest_date)} tarihli` +
+        (L.latest_with_refs_date && L.latest_with_refs_date !== L.latest_date ? `; kaynakçası kayıtlı en yeni eseri ise ${trDate(L.latest_with_refs_date)} tarihli` : '') + '. ' : '') +
+      (author.merged ? '' : 'Aynı kişinin başka bir OpenAlex profili de olabilir; aday listesinde kontrol edin.');
+    const target = L.latest_with_refs_date || L.latest_date;
+    if (target) {
+      const ageDays = (Date.now() - new Date(target)) / 86400000;
+      const opt = [90, 180, 365, 730, 1825, 3650].find(d => d >= ageDays + 1);
+      if (opt && opt > data.days) {
+        $('emptyActions').innerHTML = `<button class="btn" onclick="$('period').value='${opt}'; loadReferences(currentAuthor)">${periodText(opt).replace(/^s/, 'S')} ile yeniden göster →</button>`;
+        $('emptyActions').style.display = 'block';
+      }
+    }
   } else if (!allRefs.length) {
     $('abstractText').textContent = `${author.name}, bu dönemde ${st.total_works} eser yayımlamış; ancak bu eserlerin kaynakçaları OpenAlex'te kayıtlı değil. Bu durum özellikle bazı Türkçe dergilerde görülür.`;
   } else {

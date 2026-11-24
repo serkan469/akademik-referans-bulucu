@@ -110,6 +110,8 @@ def api_references():
                 "analysis": None,
                 "from_date": from_date,
                 "days": days,
+                # Dönemde eser yoksa kullanıcıya en son eserin tarihini söyleyelim
+                "latest": client.get_latest_work(author_id),
             })
 
         # 2) Tüm referansları topla ve her birinin kaç eserde geçtiğini say

@@ -147,14 +147,41 @@ class OpenAlexClient:
     # ------------------------------------------------------------------ #
     #  YAZARIN ESERLERİ                                                    #
     # ------------------------------------------------------------------ #
+    @staticmethod
+    def _author_filter(author_id: str) -> str:
+        """
+        "A1" veya "A1,A2" -> "A1|A2". OpenAlex bazen aynı kişiyi birden fazla
+        profile böler; birden çok kimlik verilirse eserler birlikte getirilir
+        ("|" = VEYA, aynı eser iki kez gelmez).
+        """
+        ids = []
+        for parca in (author_id or "").split(","):
+            aid = clean_id(parca)
+            if aid:
+                ids.append(aid if aid.upper().startswith("A") else f"A{aid}")
+        return "|".join(ids[:10])
+
+    def get_latest_work(self, author_id: str) -> dict:
+        """Yazarın OpenAlex'teki en son eserinin ve kaynakçası olan en son eserinin tarihi."""
+        data = self._get("works", {
+            "filter": f"authorships.author.id:{self._author_filter(author_id)}",
+            "sort": "publication_date:desc",
+            "per_page": 25,
+            "select": "publication_date,title,referenced_works_count",
+        })
+        works = data.get("results", [])
+        with_refs = next((w for w in works if (w.get("referenced_works_count") or 0) > 0), None)
+        return {
+            "total": (data.get("meta") or {}).get("count", 0),
+            "latest_date": works[0].get("publication_date") if works else None,
+            "latest_title": works[0].get("title") if works else None,
+            "latest_with_refs_date": with_refs.get("publication_date") if with_refs else None,
+        }
+
     def get_author_works(self, author_id: str, from_date: str, max_items: int = 1000) -> list:
         """Belirtilen tarihten itibaren yazarın TÜM eserlerini getirir (sayfalama ile)."""
-        aid = clean_id(author_id)
-        if not aid.upper().startswith("A"):
-            aid = f"A{aid}"
-
         params = {
-            "filter": f"authorships.author.id:{aid},from_publication_date:{from_date}",
+            "filter": f"authorships.author.id:{self._author_filter(author_id)},from_publication_date:{from_date}",
             "sort": "publication_date:desc",
             "select": (
                 "id,title,publication_year,publication_date,"
