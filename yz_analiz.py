@@ -391,6 +391,7 @@ def alanlari_tahmin_et(referanslar: list):
             sinif, ad, olas = ana.tahmin(metin)
             emin = sinif is not None and olas >= (ana.esik or 0)
             r["domain"] = ad if emin else "Belirsiz"
+            r["domain_en"] = sinif if emin else "Uncertain"
             r["domain_conf"] = round(olas, 3)
             ana_sayac[r["domain"]] += 1
             if emin and r.get("_oa_domain"):
@@ -399,6 +400,7 @@ def alanlari_tahmin_et(referanslar: list):
         if alt:
             sinif, ad, olas = alt.tahmin(metin)
             r["field"] = ad
+            r["field_en"] = sinif
             r["field_conf"] = round(olas, 3)
             if sinif:
                 alt_sayac[ad] += 1
@@ -412,6 +414,9 @@ def alanlari_tahmin_et(referanslar: list):
         "classified": len(referanslar),
         "domain_agreement": oran(uyum["ana"]), "domain_compared": uyum["ana"][1],
         "agreement": oran(uyum["alt"]), "compared": uyum["alt"][1],
+        # Türkçe ad -> İngilizce ad (arayüzün EN modu için)
+        "names_en": {**({v: k for k, v in ana.siniflar_tr.items()} if ana else {}),
+                     **({v: k for k, v in alt.siniflar_tr.items()} if alt else {}), "Belirsiz": "Uncertain"},
         "domain_model": ana.bilgi if ana else None,
         "model": alt.bilgi if alt else None,
     }

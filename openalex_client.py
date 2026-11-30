@@ -17,6 +17,11 @@ BASE_URL = "https://api.openalex.org"
 OPENALEX_PREFIX = "https://openalex.org/"
 
 
+def _kisa(metin: str, n: int) -> str:
+    metin = (metin or "").strip()
+    return metin if len(metin) <= n else metin[:n].rsplit(" ", 1)[0] + "…"
+
+
 def clean_id(value: str) -> str:
     """'https://openalex.org/A123' -> 'A123'"""
     return (value or "").replace(OPENALEX_PREFIX, "").strip()
@@ -313,7 +318,7 @@ class OpenAlexClient:
 
         clean = [clean_id(wid) for wid in work_ids]
         secim = ("id,title,publication_year,authorships,primary_location,type,doi,biblio,"
-                 "open_access,abstract_inverted_index,primary_topic")
+                 "open_access,abstract_inverted_index,primary_topic,cited_by_count")
         parcalar = [clean[i: i + chunk_size] for i in range(0, len(clean), chunk_size)]
         by_id = {}
         for w in self._paralel(parcalar, lambda c: {"filter": f"openalex:{'|'.join(c)}",
@@ -350,6 +355,9 @@ class OpenAlexClient:
             "title": title,
             # "_" ile başlayan alanlar sadece sunucuda analiz için kullanılır
             "_text": f"{title}. {ozet_metni(raw.get('abstract_inverted_index'))}",
+            # Arayüzde gösterilecek kısa özet (ilk ~320 karakter) ve alıntı sayısı
+            "abstract": _kisa(ozet_metni(raw.get("abstract_inverted_index")), 320),
+            "cited_by_count": raw.get("cited_by_count"),
             "_oa_field": (topic.get("field") or {}).get("display_name"),
             "_oa_domain": (topic.get("domain") or {}).get("display_name"),
             "year": raw.get("publication_year") or "",

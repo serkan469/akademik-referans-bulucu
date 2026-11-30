@@ -84,6 +84,17 @@ dosyasına kaydedilir ve uygulama her aramadaki istekleri bu modele göre değer
 > Not: Ölçümler bilgisayarınızda bir vekil sunucu (proxy) tanımlıysa onun üzerinden yapılır ve bu durum
 > sonuçlarda belirtilir. Rapordaki ölçümler için vekilsiz, normal bir internet bağlantısı kullanın.
 
+## Arayüz
+
+Sade, akademik dizin tarzı, üç sütunlu bir masaüstü arayüzü:
+- **Sol panel:** dönem, veri kaynakları ve konum seçimi; sonuç gelince yayın yılı aralığı, erişim türü,
+  yayın türü, konu grubu ve bilim alanı filtreleri.
+- **Orta alan:** kaynak listesi (başlık, yazarlar, dergi, yıl, alıntı sayısı, DOI, özet) ve sekmeler:
+  Kaynaklar, Analiz, Veri kalitesi, Ağ trafiği. Üst menüden ayrıca "Ağ analizi" görünümü.
+- **Sağ panel:** kaynakça listesi. Kaynaklar APA 7, BibTeX ya da IEEE biçiminde gösterilir;
+  tümü kopyalanabilir ya da `.bib` / `.txt` olarak indirilebilir. Liste tarayıcıda hatırlanır.
+- **TR | EN:** tüm arayüz metinleri anında Türkçe ya da İngilizce olur.
+
 ## Yapay zekâ nasıl çalışıyor?
 
 `yz_analiz.py` dosyası, hiçbir ek kütüphane ya da API anahtarı kullanmadan bilgisayarınızda çalışır:
