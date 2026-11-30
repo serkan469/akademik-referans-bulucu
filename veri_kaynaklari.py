@@ -319,3 +319,44 @@ def dogrulanamayanlari_coz(client, birlesim: dict, referanslar: list, arama_limi
     for d in birlesim["dogrulanamayan"]:
         d.pop("eserler", None)
     return sorted(yeni_idler)
+
+
+# --------------------------------------------------------------------------- #
+#  AYNI ESERİN BİRDEN FAZLA KAYDI (OpenAlex'teki çift kayıtlar)               #
+# --------------------------------------------------------------------------- #
+def tekrarlari_birlestir(birlesim: dict, referanslar: list) -> list:
+    """
+    OpenAlex bazen aynı makaleyi farklı DOI'lerle iki ayrı kayıt olarak tutar.
+    Başlığı (sadeleştirilmiş), yılı ve dergisi aynı olan kayıtlar tek kayıtta birleştirilir:
+    en çok veri kaynağında geçen / DOI'si olan kayıt korunur, diğerleri ona bağlanır.
+    Aynı yayın iki kaydı da kaynak gösterdiyse kaynak bir kez sayılır.
+    """
+    gruplar = {}
+    for r in referanslar:
+        anahtar = metin_anahtari(r.get("title"))
+        if len(anahtar) < 20:
+            continue  # "Introduction" gibi kısa/genel başlıklar birleştirilmez
+        gruplar.setdefault((anahtar, r.get("year"), metin_anahtari(r.get("journal"))), []).append(r)
+
+    usage, koken, kumeler = birlesim["usage"], birlesim["koken"], birlesim["eser_kume"]
+    silinen = set()
+    for grup in gruplar.values():
+        if len(grup) < 2:
+            continue
+        grup.sort(key=lambda r: (-len(koken.get(r["id"], ())), not r.get("doi"), r["id"]))
+        ana, digerleri = grup[0], grup[1:]
+        for d in digerleri:
+            silinen.add(d["id"])
+            koken[ana["id"]] |= koken.pop(d["id"], set())
+            for wid, kume in kumeler.items():
+                if d["id"] in kume:
+                    kume.discard(d["id"])
+                    kume.add(ana["id"])
+                    birlesim["eser_ref"][wid] = len(kume)
+    if silinen:
+        usage.clear()
+        for kume in kumeler.values():
+            usage.update(kume)
+    birlesim["kalite"]["cift_kayit_birlestirilen"] = len(silinen)
+    birlesim["kalite"]["birlesik"] = len(usage)
+    return [r for r in referanslar if r["id"] not in silinen]

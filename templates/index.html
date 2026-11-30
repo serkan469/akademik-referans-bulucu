@@ -1205,6 +1205,7 @@ function renderQuality(q, unv) {
     `Birleştirme sonucu ${fmt(q.birlesik)} farklı kaynak elde edildi; ${fmt(q.eklenen)} tanesi OpenAlex'in listesinde yoktu ve diğer kaynaklar sayesinde eklendi. ` +
     `Kaynakların ${pct(iki / q.birlesik)} kadarı birden fazla veri kaynağında geçiyor (çapraz doğrulama). ` +
     `${fmt(q.metinle_eslesen || 0)} düz metin kayıt zaten bilinen kaynaklarla eşleştirilerek iki kez sayılması önlendi, ${fmt(q.aramayla_eslesen || 0)} tanesi başlık aramasıyla bulundu. ` +
+    (q.cift_kayit_birlestirilen ? `OpenAlex'te aynı eserin farklı DOI'lerle tutulan ${fmt(q.cift_kayit_birlestirilen)} çift kaydı tek kayıtta birleştirildi. ` : '') +
     (q.yil_karsilastirilan ? `Yayın yılı ${fmt(q.yil_karsilastirilan)} kayıtta karşılaştırıldı, ${fmt(q.yil_celiskisi)} çelişki bulundu. ` : '') +
     (q.kaynaksiz_eser ? `${fmt(q.kaynaksiz_eser)} yayının hiçbir kaynakta kaynakçası bulunamadı.` : '');
   $('qUnverifiedBox').style.display = unv.length ? '' : 'none';

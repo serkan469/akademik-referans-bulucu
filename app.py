@@ -17,7 +17,7 @@ from flask import Flask, jsonify, render_template, request
 from openalex_client import OpenAlexClient, days_ago
 from yz_analiz import analiz_et
 from ag_olcum import ag_testi, trafik_ozeti
-from veri_kaynaklari import birlestir, dogrulanamayanlari_coz
+from veri_kaynaklari import birlestir, dogrulanamayanlari_coz, tekrarlari_birlestir
 
 # ============================================================
 # ⚙️  AYARLAR
@@ -158,6 +158,8 @@ def api_references():
         yeni = dogrulanamayanlari_coz(client, birlesim, references)
         if yeni:
             references += client.get_works_by_ids(yeni)
+        # 6) OpenAlex'teki çift kayıtları (aynı eser, farklı DOI) tek kayıtta birleştir
+        references = tekrarlari_birlestir(birlesim, references)
         for ref in references:
             ref["used_in"] = usage.get(ref["id"], 0)
             ref["sources"] = [k for k in ("OA", "CR", "S2") if k in koken.get(ref["id"], ())]
