@@ -164,7 +164,16 @@ def kmeans(vektorler: list, k: int, tekrar: int = 25, tohum: int = TOHUM) -> lis
             uyeler = [vektorler[i] for i in range(n) if atama[i] == j]
             if uyeler:
                 merkezler[j] = _ortalama(uyeler)
-    return atama
+    # Amaç değeri: her kaynağın kendi küme merkezine benzerliklerinin toplamı (yüksek = iyi)
+    amac = sum(kosinus(v, merkezler[atama[i]]) for i, v in enumerate(vektorler))
+    return atama, amac
+
+
+def kmeans_coklu(vektorler: list, k: int, baslangic: int = 3) -> list:
+    """K-Means'i farklı rastgele başlangıçlarla birkaç kez çalıştırıp en iyi sonucu alır
+    (tek başlangıç, şanssız bir başlangıç noktasına takılabilir)."""
+    en_iyi = max((kmeans(vektorler, k, tohum=TOHUM + i) for i in range(baslangic)), key=lambda x: x[1])
+    return en_iyi[0]
 
 
 def siluet_skoru(vektorler: list, atama: list, ornek: int = 300, tohum: int = TOHUM) -> float:
@@ -201,6 +210,8 @@ def konu_kumeleri(referanslar: list, en_fazla_kume: int = 8) -> dict:
     referanslar: [{'id', 'title', 'year', 'used_in', ...}, ...]
     Döndürür: kümeler, her referansın kümesi, benzer referanslar, seçilen k ve siluet.
     """
+    # Kaynaklar sabit bir sıraya (OpenAlex kimliği) konur: girdi sırası sonucu değiştirmesin
+    referanslar = sorted(referanslar, key=lambda r: r.get("id") or "")
     # Başlık + (varsa) özet kullanılır; özet, kısa başlıklara göre çok daha fazla bilgi taşır
     metinler = [r.get("_text") or r.get("title") or "" for r in referanslar]
     vektorler, _ = tfidf_vektorleri(metinler)
@@ -221,14 +232,22 @@ def konu_kumeleri(referanslar: list, en_fazla_kume: int = 8) -> dict:
     vs = [vektorler[i] for i in dolu]
     en_iyi = None
     ust_sinir = max(2, min(en_fazla_kume, len(vs) // 8))  # her kümeye ortalama en az ~8 kaynak
+    denemeler = {}
     for k in range(2, ust_sinir + 1):
-        atama = kmeans(vs, k)
+        atama = kmeans_coklu(vs, k)
         skor = siluet_skoru(vs, atama)
+        denemeler[k] = (atama, skor)
         sonuc["tried"].append({"k": k, "silhouette": round(skor, 4)})
-        if en_iyi is None or skor > en_iyi[1] + 1e-9:
-            en_iyi = (atama, skor, k)
 
-    atama, skor, k = en_iyi
+    # Küme sayısı seçimi: siluet skorları birbirine çok yakınsa (fark < 0,02) en yüksek skoru
+    # seçmek rastgele bir seçime dönüşür. Bu durumda yaygın kural k ≈ √(n/2) kullanılır.
+    kural_k = max(2, min(ust_sinir, round(math.sqrt(len(vs) / 2))))
+    en_iyi_k = max(denemeler, key=lambda k: (denemeler[k][1], -k))
+    if denemeler[en_iyi_k][1] - denemeler[kural_k][1] >= 0.02:
+        k, sonuc["k_secim"] = en_iyi_k, "siluet"
+    else:
+        k, sonuc["k_secim"] = kural_k, "kural"
+    atama, skor = denemeler[k]
     sonuc["k"], sonuc["silhouette"] = k, round(skor, 4)
 
     # Kümeleri büyüklüğe göre sırala ve etiketle

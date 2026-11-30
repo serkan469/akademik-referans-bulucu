@@ -11,13 +11,13 @@ import json
 import os
 import threading
 import webbrowser
-from collections import Counter
 
 from flask import Flask, jsonify, render_template, request
 
 from openalex_client import OpenAlexClient, days_ago
 from yz_analiz import analiz_et
 from ag_olcum import ag_testi, trafik_ozeti
+from veri_kaynaklari import birlestir, dogrulanamayanlari_coz
 
 # ============================================================
 # ⚙️  AYARLAR
@@ -119,25 +119,28 @@ def api_references():
                 "network": trafik_ozeti(client.log_al()),
             })
 
-        # 2) Tüm referansları topla ve her birinin kaç eserde geçtiğini say
-        usage = Counter()
+        # 2) Kaynakçaları OpenAlex + Crossref (+ yedek Semantic Scholar) üzerinden birleştir.
+        #    Aynı eser farklı kaynaklardan gelse de tek kayıt olur (DOI -> OpenAlex kimliği).
+        kaynaklar = {k.strip().upper() for k in request.args.get("sources", "OA,CR,S2").split(",")}
+        birlesim = birlestir(client, works, crossref="CR" in kaynaklar, semantic_scholar="S2" in kaynaklar)
+        usage, koken = birlesim["usage"], birlesim["koken"]
+
         work_summaries = []
         for w in works:
-            ref_ids = list(dict.fromkeys(w.get("referenced_works") or []))  # eser içi tekrarları at
-            usage.update(ref_ids)
-
+            wid = (w.get("id") or "").replace("https://openalex.org/", "")
             authors = w.get("authorships") or []
             loc = w.get("primary_location") or {}
             src = loc.get("source") or {}
             work_summaries.append({
-                "id": (w.get("id") or "").replace("https://openalex.org/", ""),
+                "id": wid,
                 "title": w.get("title") or "Başlıksız",
                 "year": w.get("publication_year") or "",
                 "date": w.get("publication_date") or "",
                 "type": w.get("type") or "",
                 "journal": src.get("display_name") or "",
                 "doi": w.get("doi") or "",
-                "ref_count": len(ref_ids),
+                "ref_count": birlesim["eser_ref"].get(wid, 0),
+                "ref_count_openalex": len(set(w.get("referenced_works") or [])),
                 "authors": [a.get("author", {}).get("display_name", "") for a in authors[:3]],
             })
 
@@ -147,10 +150,21 @@ def api_references():
         total_unique = len(ordered)
         capped_ids = [rid for rid, _ in ordered[:MAX_REFERENCES]]
 
-        # 4) Referans detaylarını çek ve kullanım sayısını ekle
+        # 4) Referans detaylarını (tek tip, OpenAlex biçiminde) çek; kullanım ve köken bilgisini ekle
         references = client.get_works_by_ids(capped_ids)
+
+        # 5) Düz metin (DOI'siz) kaynakları bilinen kayıtlarla ya da başlık aramasıyla eşleştir;
+        #    yeni bulunanların ayrıntılarını da aynı tek tip biçimde getir
+        yeni = dogrulanamayanlari_coz(client, birlesim, references)
+        if yeni:
+            references += client.get_works_by_ids(yeni)
         for ref in references:
-            ref["used_in"] = usage.get(f"https://openalex.org/{ref['id']}", 0)
+            ref["used_in"] = usage.get(ref["id"], 0)
+            ref["sources"] = [k for k in ("OA", "CR", "S2") if k in koken.get(ref["id"], ())]
+        references.sort(key=lambda r: (-r["used_in"], r["id"]))
+        for w in work_summaries:
+            w["ref_count"] = birlesim["eser_ref"].get(w["id"], w["ref_count"])
+        total_unique = len(usage)
 
         return jsonify({
             "works": work_summaries,
@@ -164,6 +178,8 @@ def api_references():
                 "max_refs": MAX_REFERENCES,
             },
             "analysis": analiz_et(references),
+            "data_quality": birlesim["kalite"],
+            "unverified": birlesim["dogrulanamayan"][:300],
             "network": trafik_ozeti(client.log_al()),
             "from_date": from_date,
             "days": days,

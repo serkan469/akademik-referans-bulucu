@@ -66,6 +66,8 @@ class OpenAlexClient:
             return "yazar arama"
         if endpoint == "institutions":
             return "kurum listesi"
+        if f.startswith("doi:"):
+            return f"DOI eşleştirme ({f.count('|') + 1} DOI)"
         return endpoint
 
     def _get(self, endpoint: str, params: dict = None) -> dict:
@@ -74,8 +76,16 @@ class OpenAlexClient:
             params["mailto"] = self.mailto
         if self.api_key:
             params["api_key"] = self.api_key
-        url = f"{self.base_url}/{endpoint}"
+        return self.istek(f"{self.base_url}/{endpoint}", params, endpoint, self._aciklama(endpoint, params))
 
+    def istek(self, url: str, params: dict = None, etiket: str = "", aciklama: str = "",
+              bulunamazsa_none: bool = False):
+        """
+        Herhangi bir JSON API'ye (OpenAlex, Crossref, Semantic Scholar) GET isteği atar.
+        Her denemenin süresi ve boyutu ağ kaydına yazılır; 429/5xx'te bekleyip tekrar dener.
+        bulunamazsa_none=True ise 404 yanıtında hata yerine None döner.
+        """
+        params = dict(params or {})
         last_exc = None
         for attempt in range(self.max_retries):
             t0 = time.perf_counter()
@@ -89,11 +99,13 @@ class OpenAlexClient:
                 kodlama = (resp.headers.get("Content-Encoding") or "").lower()
                 govde = gzip.decompress(ham) if kodlama == "gzip" and ham[:2] == b"\x1f\x8b" else ham
                 self._kaydet({
-                    "endpoint": endpoint, "aciklama": self._aciklama(endpoint, params),
+                    "endpoint": etiket, "aciklama": aciklama,
                     "durum": resp.status_code, "deneme": attempt + 1,
                     "ttfb_ms": round((t_ilk - t0) * 1000, 1), "toplam_ms": round((t_son - t0) * 1000, 1),
                     "aktarilan_bayt": len(ham), "acilmis_bayt": len(govde), "kodlama": kodlama or "yok",
                 })
+                if resp.status_code == 404 and bulunamazsa_none:
+                    return None
                 # 429 = çok fazla istek, 5xx = sunucu hatası -> bekleyip tekrar dene
                 if resp.status_code == 429 or resp.status_code >= 500:
                     wait = float(resp.headers.get("Retry-After", 1 + attempt * 2))
@@ -103,11 +115,30 @@ class OpenAlexClient:
                 resp.raise_for_status()
                 return json.loads(govde)
             except (requests.ConnectionError, requests.Timeout) as exc:
-                self._kaydet({"endpoint": endpoint, "durum": 0, "deneme": attempt + 1, "hata": type(exc).__name__,
-                              "toplam_ms": round((time.perf_counter() - t0) * 1000, 1), "aktarilan_bayt": 0, "acilmis_bayt": 0})
+                self._kaydet({"endpoint": etiket, "aciklama": aciklama, "durum": 0, "deneme": attempt + 1,
+                              "hata": type(exc).__name__, "toplam_ms": round((time.perf_counter() - t0) * 1000, 1),
+                              "aktarilan_bayt": 0, "acilmis_bayt": 0})
                 last_exc = exc
                 time.sleep(1 + attempt * 2)
-        raise last_exc or RuntimeError("OpenAlex isteği başarısız")
+        raise last_exc or RuntimeError(f"{etiket} isteği başarısız")
+
+    def get_works_by_dois(self, dois: list, chunk_size: int = 50) -> dict:
+        """DOI listesini OpenAlex kimliklerine çevirir: {doi(küçük harf): 'W123'}."""
+        temiz = sorted({d.lower() for d in dois if d and "|" not in d and "," not in d})
+        sonuc = {}
+        for i in range(0, len(temiz), chunk_size):
+            parca = temiz[i: i + chunk_size]
+            try:
+                data = self._get("works", {"filter": "doi:" + "|".join(parca), "per_page": chunk_size,
+                                           "select": "id,doi,publication_year"})
+            except Exception as exc:
+                print(f"[UYARI] DOI eşleştirme başarısız: {exc}")
+                continue
+            for w in data.get("results", []):
+                d = (w.get("doi") or "").lower().replace("https://doi.org/", "")
+                if d:
+                    sonuc[d] = {"id": clean_id(w.get("id")), "yil": w.get("publication_year")}
+        return sonuc
 
     def _get_all(self, endpoint: str, params: dict, max_items: int) -> list:
         """

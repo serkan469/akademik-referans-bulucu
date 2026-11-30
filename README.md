@@ -12,6 +12,29 @@ Bir akademisyenin **seçilen dönemde (varsayılan son 1 yıl) yayımladığı e
 - Sayısal özet: kaynak yaşı, yıl dağılımı grafiği, açık erişim oranı, en çok başvurulan dergi ve yazarlar
 - Sonuçları TXT veya **Excel'de açılan CSV** olarak indirme
 
+## Çok kaynaklı veri (`veri_kaynaklari.py`)
+
+Kaynakçalar üç kaynaktan toplanır ve tek tip kayıtlara dönüştürülür:
+
+| Kaynak | Rolü |
+|---|---|
+| **OpenAlex** | Ana kaynak. Kaynakçadaki eserleri kendi kimlikleriyle verir, ama eşleştiremediklerini listeye almaz. |
+| **Crossref** | Yayıncıların bildirdiği kaynakça (DergiPark dahil). OpenAlex'in atladığı kaynakları tamamlar, ortak kaynakları çapraz doğrular. |
+| **Semantic Scholar** | Yedek kaynak: sadece ilk ikisinde kaynakçası bulunamayan yayınlar için sorulur. |
+
+Farklı kaynakların yapay zekâyı yanıltmaması için:
+1. **Eşleştirme:** Aynı eser DOI ile tanınır; DOI'ler OpenAlex kimliğine çevrilir, aynı eser iki kez sayılmaz.
+   Künyenin içinde yazılı DOI'ler de bulunur.
+2. **Düz metin kayıtlar:** DOI'siz kaynaklar önce zaten bilinen kaynakların başlıklarıyla karşılaştırılır
+   (gizli tekrarları önler), sonra en çok kullanılanlar OpenAlex'te başlıkla aranır (başlık ve yıl tutmalı).
+3. **Tek tip kayıt:** Eşleşen her kaynağın bilgileri OpenAlex biçiminde alınır; yapay zekâ her zaman aynı yapıyı görür.
+4. **Doğrulanamayanlar ayrı tutulur:** Listede gösterilir, istatistiklere ve yapay zekâya katılmaz.
+5. **Köken bilgisi:** Her kaynağın hangi veri kaynaklarında geçtiği gösterilir; "Veri kaynakları ve kalite"
+   panelinde çapraz doğrulama oranı, eklenen ve doğrulanamayan kaynak sayıları raporlanır.
+
+Konu kümelemesi de veri değişikliklerine karşı kararlı hale getirildi: girdi sırası sonucu değiştirmez,
+K-Means birden çok başlangıçla çalışır; siluet skorları birbirine çok yakınsa küme sayısı k ≈ √(n/2) kuralıyla seçilir.
+
 ## YBS311 Bilgisayar Ağları ödevi ile ilişkisi
 
 Önerilen konu başlığı: **"Yapay Zekâ Destekli Akademik Kaynak Analizinde REST API İletişiminin Ağ Performansı: OpenAlex Örneği"**
@@ -165,7 +188,8 @@ deney.py             Ağ performansı deneyleri + yanıt süresi modeli
 yz_analiz.py         Yapay zekâ: TF-IDF + K-Means konu kümeleme, istatistikler, model kullanımı
 egit.py              Bilim alanı modellerini eğitir ve test eder
 model/               Eğitilmiş model ve eğitim raporu
-openalex_client.py   OpenAlex API istemcisi (sayfalama, tekrar deneme)
+openalex_client.py   OpenAlex API istemcisi (sayfalama, tekrar deneme, ağ kaydı)
+veri_kaynaklari.py   OpenAlex + Crossref + Semantic Scholar birleştirme
 templates/index.html Arayüz
 baslat.bat / .sh     Tek tıkla kurulum ve çalıştırma
 egit.bat, deney.bat  Model eğitimi ve ağ deneyleri (çift tıkla)

@@ -170,6 +170,16 @@ footer { text-align: center; font-size: .8rem; color: var(--muted); padding: 20p
 .tip { position: fixed; pointer-events: none; z-index: 50; background: #222831; color: #fff; padding: 5px 8px; border-radius: 3px; font-size: .8rem; opacity: 0; max-width: 260px; }
 .tip.show { opacity: 1; }
 
+/* Veri kaynakları */
+.sources-row { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 12px; font-size: .88rem; color: var(--text-2); }
+.sources-row label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.src-tag { font-size: .72rem; font-weight: 600; padding: 0 5px; border-radius: 3px; margin-right: 2px; }
+.src-OA { background: #e8eff8; color: #1d4f91; }
+.src-CR { background: #fdf0e6; color: #9a4a12; }
+.src-S2 { background: #ece9fb; color: #4b3bb0; }
+.unverified { padding-left: 24px; }
+.unverified li { padding: 4px 0; font-size: .86rem; border-top: 1px solid #eef0f3; }
+
 /* Sekmeler ve ağ analizi */
 .tabs { display: flex; gap: 4px; }
 .tabs a { color: #fff; opacity: .75; text-decoration: none; padding: 4px 10px; border-radius: 4px; font-size: .9rem; }
@@ -239,6 +249,12 @@ pre.cmd { background: #f6f7f9; border: 1px solid var(--line); border-radius: 4px
         </select>
       </div>
       <button class="btn" id="searchBtn" onclick="searchAuthor()">Ara</button>
+    </div>
+    <div class="sources-row">
+      <span>Veri kaynakları:</span>
+      <label><input type="checkbox" checked disabled /> OpenAlex</label>
+      <label title="Yayıncıların bildirdiği kaynakçalar; OpenAlex'in atladığı kaynakları tamamlar"><input type="checkbox" id="srcCR" checked /> Crossref</label>
+      <label title="Sadece diğer iki kaynakta kaynakçası bulunamayan yayınlar için (yavaş)"><input type="checkbox" id="srcS2" checked /> Semantic Scholar (yedek)</label>
     </div>
     <div class="filter-toggle"><button class="linkish" id="filterToggleBtn" onclick="toggleFilters()">Ülke / şehir / kurum filtresi ekle</button></div>
     <div class="filters" id="filterPanel">
@@ -345,6 +361,19 @@ pre.cmd { background: #f6f7f9; border: 1px solid var(--line); border-radius: 4px
       <div class="stats" id="keyFigures"></div>
       <div class="summary"><p id="abstractText"></p></div>
       <p id="emptyActions" style="display:none; padding-top:12px;"></p>
+    </section>
+
+    <section class="panel" id="qualityPanel" style="display:none">
+      <h3>Veri kaynakları ve kalite</h3>
+      <div class="two-col" style="gap:20px">
+        <div><table class="data"><thead><tr><th>Kaynak</th><th style="text-align:right">Sorgulanan yayın</th><th style="text-align:right">Kaynakçası bulunan</th><th style="text-align:right">Kaynak kaydı</th></tr></thead><tbody id="qSources"></tbody></table></div>
+        <div><ul class="topics" id="qCombos"></ul></div>
+      </div>
+      <p class="note" id="qNote"></p>
+      <details id="qUnverifiedBox" style="margin-top:6px"><summary class="linkish" style="text-decoration:none" id="qUnverifiedTitle"></summary>
+        <p class="note" style="margin:6px 0">Bu kaynaklar DOI'si olmadığı ya da OpenAlex'te bulunamadığı için doğrulanamadı. Listede gösterilir ama istatistiklere ve yapay zekâ analizine katılmaz.</p>
+        <ol class="unverified" id="qUnverified"></ol>
+      </details>
     </section>
 
     <div id="articleBody">
@@ -599,10 +628,11 @@ async function loadReferences(author) {
   currentAuthor = author;
   $('candidatesSection').style.display = 'none';
   $('article').classList.remove('show');
-  loading(true, 'Yayınlar ve kaynaklar getiriliyor, bu 10-30 saniye sürebilir');
+  loading(true, 'Yayınlar ve kaynakçalar OpenAlex, Crossref ve Semantic Scholar üzerinden getiriliyor, bu 10-60 saniye sürebilir');
   const days = $('period').value;
   try {
-    const res = await fetch(`/api/references?author_id=${encodeURIComponent(author.id)}&days=${days}`);
+    const src = ['OA'].concat($('srcCR').checked ? ['CR'] : [], $('srcS2').checked ? ['S2'] : []).join(',');
+    const res = await fetch(`/api/references?author_id=${encodeURIComponent(author.id)}&days=${days}&sources=${src}`);
     const data = await res.json();
     loading(false);
     if (!res.ok) { showError(data.error || 'Referanslar alınamadı.'); return; }
@@ -632,6 +662,7 @@ function renderArticle(author, data) {
   $('emptyActions').style.display = 'none';
   $('articleBody').style.display = st.total_works ? '' : 'none';
   renderNetwork(data.network);
+  renderQuality(data.data_quality, data.unverified || []);
   $('artTitle').textContent = author.name;
   $('byline').innerHTML = `${escHtml(author.institution)} · ${fromStr} ile bugün arasında yayımlanan eserler`
     + (author.orcid ? ` · <a href="${escHtml(author.orcid)}" target="_blank" rel="noopener">ORCID</a>` : '')
@@ -779,7 +810,7 @@ function drawTopics(t) {
     li.addEventListener('mouseleave', hideTip);
   });
   $('topicCaption').innerHTML = `Kaynakların başlık ve özetleri TF-IDF ile sayısallaştırıldı ve K-Means ile ${t.k} kümeye ayrıldı; ` +
-    `küme sayısı siluet skoruna göre otomatik seçildi. Etiketler, kümenin en ayırt edici kelimeleridir. Bir kümeye tıklayınca kaynakça o konuya süzülür.` +
+    `küme sayısı ${t.k_secim === 'siluet' ? 'siluet skoruna göre seçildi' : 'siluet skorları birbirine çok yakın olduğundan k ≈ √(n/2) kuralıyla belirlendi'}. Etiketler, kümenin en ayırt edici kelimeleridir. Bir kümeye tıklayınca kaynakça o konuya süzülür.` +
     (t.unclustered ? ` ${fmt(t.unclustered)} kaynak, metninde diğerleriyle ortak kelime olmadığı için kümelenmedi.` : '');
 }
 
@@ -856,10 +887,10 @@ function buildClusterSelect(t) {
 function renderMethod(t) {
   const tried = t && t.tried.length ? t.tried.map(x => `k=${x.k}: ${String(x.silhouette).replace('.', ',')}`).join('; ') : '';
   $('methodText').innerHTML =
-    `Veriler OpenAlex açık bilim veri tabanından anlık olarak alınmıştır. Seçilen dönemde yayımlanan eserlerin tümü taranmış, kaynakçalarındaki eserler birleştirilmiş ve ` +
+    `Veriler OpenAlex, Crossref ve (yedek olarak) Semantic Scholar'dan anlık olarak alınmıştır. Farklı kaynaklardaki aynı eser DOI ile, DOI yoksa başlık ve yıl benzerliğiyle eşleştirilip OpenAlex biçiminde tek kayda dönüştürülmüş; doğrulanamayan kayıtlar analiz dışı bırakılmıştır. Seçilen dönemde yayımlanan eserlerin tümü taranmış, kaynakçalarındaki eserler birleştirilmiş ve ` +
     `her kaynağın kaç eserde kullanıldığı sayılmıştır. Konu kümeleri, kaynak başlıklarına uygulanan TF-IDF ağırlıklandırması ve kosinüs benzerliğiyle çalışan K-Means ` +
     `(k-means++ başlangıcı, sabit tohum = 42) algoritmasıyla bulunmuştur. ` +
-    (tried ? `Denenen küme sayıları ve siluet skorları: ${tried}. En yüksek skoru veren k=${t.k} seçilmiştir. ` : '') +
+    (tried ? `Denenen küme sayıları ve siluet skorları: ${tried}. ${t.k_secim === 'siluet' ? `En yüksek skoru veren k=${t.k} seçilmiştir. ` : `Skorlar arasındaki fark anlamlı olmadığından (0,02'den az) küme sayısı k ≈ √(n/2) kuralıyla k=${t.k} olarak belirlenmiş, K-Means her k için 3 farklı başlangıçla çalıştırılıp en iyi sonuç alınmıştır. `}` : '') +
     `Kümeleme için kaynakların başlığı ve OpenAlex'te kayıtlı özeti birlikte kullanılır. ` +
     `Her kaynak için önerilen "benzer kaynaklar", aynı kümedeki en yüksek kosinüs benzerliğine sahip eserlerdir. ` +
     `Bilim alanı tahminleri, egit.py betiğiyle OpenAlex'ten alınan etiketli yayınlar üzerinde eğitilmiş iki Çok Terimli Naive Bayes modeliyle yapılır: 4 sınıflı ana alan modeli (güven eşikli) ve 26 sınıflı alt alan modeli. Tüm hesaplamalar bu bilgisayarda yapılır.`;
@@ -928,6 +959,7 @@ function renderRefs() {
         <div class="tags">
           ${k != null ? ktag(k) : ''}
           ${r.used_in > 1 ? `<span class="used num">${r.used_in} eserde kullanıldı</span>` : ''}
+          ${(r.sources || []).length ? `<span title="Bu kaynağın bulunduğu veri kaynakları">${r.sources.map(k => `<b class="src-tag src-${k}">${SRC_SHORT[k]}</b>`).join('')}</span>` : ''}
           <span>${escHtml(typeLabel(r.type))}</span>
           ${r.domain ? `<span title="Ana alan modeli, güven %${Math.round(r.domain_conf * 100)}">${escHtml(r.domain)}</span>` : ''}
           ${r.field ? `<span title="Alt alan modeli, güven %${Math.round(r.field_conf * 100)}">Alt alan: ${escHtml(r.field)}</span>` : ''}
@@ -985,10 +1017,10 @@ function download(name, content, type) {
 function fileBase() { return 'referanslar_' + (currentAuthor ? currentAuthor.name.replace(/[^\p{L}\p{N}]+/gu, '_') : 'liste'); }
 function exportTxt() { download(fileBase() + '.txt', buildText(), 'text/plain;charset=utf-8'); }
 function exportCsv() {
-  const cols = ['No', 'Başlık', 'Yazarlar', 'Yıl', 'Dergi/Kaynak', 'Tür', 'Açık Erişim', 'Kaç Eserde Kullanıldı', 'Konu Kümesi (YZ)', 'Ana Alan (model)', 'Ana Alan Güveni', 'Alt Alan (model)', 'Alt Alan Güveni', 'DOI', 'OpenAlex ID'];
+  const cols = ['No', 'Başlık', 'Yazarlar', 'Yıl', 'Dergi/Kaynak', 'Tür', 'Açık Erişim', 'Kaç Eserde Kullanıldı', 'Konu Kümesi (YZ)', 'Veri Kaynakları', 'Ana Alan (model)', 'Ana Alan Güveni', 'Alt Alan (model)', 'Alt Alan Güveni', 'DOI', 'OpenAlex ID'];
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const rows = viewRefs.map((r, i) => [i + 1, r.title, (r.authors || []).join('; '), r.year, r.journal, typeLabel(r.type),
-    r.is_oa ? 'Evet' : 'Hayır', r.used_in || 1, clusterName(r), r.domain || '', r.domain_conf != null ? String(r.domain_conf).replace('.', ',') : '', r.field || '', r.field_conf != null ? String(r.field_conf).replace('.', ',') : '', r.doi, r.id].map(q).join(';'));
+    r.is_oa ? 'Evet' : 'Hayır', r.used_in || 1, clusterName(r), (r.sources || []).map(k => SRC_NAME[k]).join(' + '), r.domain || '', r.domain_conf != null ? String(r.domain_conf).replace('.', ',') : '', r.field || '', r.field_conf != null ? String(r.field_conf).replace('.', ',') : '', r.doi, r.id].map(q).join(';'));
   download(fileBase() + '.csv', '﻿' + [cols.map(q).join(';'), ...rows].join('\r\n'), 'text/csv;charset=utf-8');
 }
 function copyRefs() {
@@ -1148,6 +1180,36 @@ function renderCompare() {
   $('runCompare').innerHTML = `<div class="exp-block"><h4>Ağların karşılaştırması</h4><table class="data"><thead><tr><th>Ölçüt</th>` +
     expRuns.map(r => `<th style="text-align:right">${escHtml(r.etiket)}</th>`).join('') + '</tr></thead><tbody>' +
     rows.map(([l, f]) => `<tr><td>${l}</td>${expRuns.map(r => `<td class="n">${f(r)}</td>`).join('')}</tr>`).join('') + '</tbody></table></div>';
+}
+
+// ====================================================
+// VERİ KAYNAKLARI VE KALİTE
+// ====================================================
+const SRC_NAME = { OA: 'OpenAlex', CR: 'Crossref', S2: 'Semantic Scholar' };
+const SRC_SHORT = { OA: 'OA', CR: 'CR', S2: 'S2' };
+function renderQuality(q, unv) {
+  const panel = $('qualityPanel');
+  if (!q) { panel.style.display = 'none'; return; }
+  panel.style.display = '';
+  $('qSources').innerHTML = ['OA', 'CR', 'S2'].filter(k => q.kaynaklar[k]).map(k => [k, q.kaynaklar[k]]).map(([k, v]) => `<tr>
+    <td><b class="src-tag src-${k}">${k}</b> ${SRC_NAME[k]}${k === 'S2' ? ' <span style="color:var(--muted)">(yedek)</span>' : ''}</td>
+    <td class="n">${fmt(v.sorulan)}</td><td class="n">${fmt(v.kaynakcali)}</td><td class="n">${fmt(v.kayit)}</td></tr>`).join('');
+  const label = c => c.split('+').map(k => SRC_NAME[k]).join(' + ') + (c.includes('OA') ? '' : ' (yeni)');
+  const max = Math.max(1, ...q.kombinasyon.map(x => x[1]));
+  $('qCombos').innerHTML = `<li class="sublist-title" style="padding-top:0">Birleşik kaynakların hangi veri kaynaklarında geçtiği</li>` +
+    q.kombinasyon.map(([c, n]) => `<li class="topic" style="cursor:default; grid-template-columns: minmax(0,1fr) 46%;">
+      <div class="kw">${label(c)}</div>
+      <div class="barwrap"><span class="b" style="width:${n / max * 78}%; background:${c.includes('+') ? 'var(--k3)' : c === 'OA' ? 'var(--mark)' : 'var(--k2)'}"></span><span class="t">${fmt(n)} · ${pct(n / q.birlesik)}</span></div></li>`).join('');
+  const iki = q.kombinasyon.filter(([c]) => c.includes('+')).reduce((a, x) => a + x[1], 0);
+  $('qNote').textContent =
+    `Birleştirme sonucu ${fmt(q.birlesik)} farklı kaynak elde edildi; ${fmt(q.eklenen)} tanesi OpenAlex'in listesinde yoktu ve diğer kaynaklar sayesinde eklendi. ` +
+    `Kaynakların ${pct(iki / q.birlesik)} kadarı birden fazla veri kaynağında geçiyor (çapraz doğrulama). ` +
+    `${fmt(q.metinle_eslesen || 0)} düz metin kayıt zaten bilinen kaynaklarla eşleştirilerek iki kez sayılması önlendi, ${fmt(q.aramayla_eslesen || 0)} tanesi başlık aramasıyla bulundu. ` +
+    (q.yil_karsilastirilan ? `Yayın yılı ${fmt(q.yil_karsilastirilan)} kayıtta karşılaştırıldı, ${fmt(q.yil_celiskisi)} çelişki bulundu. ` : '') +
+    (q.kaynaksiz_eser ? `${fmt(q.kaynaksiz_eser)} yayının hiçbir kaynakta kaynakçası bulunamadı.` : '');
+  $('qUnverifiedBox').style.display = unv.length ? '' : 'none';
+  $('qUnverifiedTitle').textContent = `Doğrulanamayan kaynaklar (${fmt(q.dogrulanamayan)})`;
+  $('qUnverified').innerHTML = unv.map(u => `<li>${escHtml(u.metin)} ${u.kaynaklar.map(k => `<b class="src-tag src-${k}">${k}</b>`).join('')}${u.kullanim > 1 ? ` <span style="color:var(--muted)">(${u.kullanim} eserde)</span>` : ''}</li>`).join('');
 }
 </script>
 </body>
