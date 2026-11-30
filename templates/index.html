@@ -714,7 +714,8 @@ function renderArticle(author, data) {
   ];
   $('keyFigures').innerHTML = figs.map(f => `<div class="stat"><div class="v">${f[0]}</div><div class="l">${f[1]}</div></div>`).join('');
 
-  if (st.works_capped) showInfo(`Bu yazarın seçilen dönemde 1000'den fazla yayını var; en yeni 1000 yayın tarandı. Bu kadar çok yayın genellikle bir kurumun ya da büyük bir ortak çalışmanın tek profilde toplandığını gösterir.`);
+  if (st.dataset_share >= 0.8) showInfo(`Bu profildeki yayınların ${pct(st.dataset_share)} kadarı makale değil, veri seti ya da örnek kaydı (ör. müze/herbaryum kayıtları). Profil büyük ihtimalle bir kişiye değil, bir kuruma ya da veri yayıncısına ait; veri setlerinin kaynakçası olmadığı için kaynak analizi sınırlı kalır.`);
+  else if (st.works_capped) showInfo(`Bu yazarın seçilen dönemde 1000'den fazla yayını var; en yeni 1000 yayın tarandı. Bu kadar çok yayın genellikle bir kurumun ya da büyük bir ortak çalışmanın tek profilde toplandığını gösterir.`);
   else if (st.capped) showInfo(`${fmt(st.unique_refs)} farklı kaynak bulundu; en çok kullanılan ${fmt(st.shown_refs)} tanesinin ayrıntısı getirildi ve analiz edildi.`);
 
   drawYearChart(s);

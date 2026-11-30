@@ -1,20 +1,21 @@
 {
   "ozet": {
-    "tarih": "2026-11-30 15:16",
+    "tarih": "2026-11-30 15:42",
+    "kapsam": "kurum",
     "kurum": "I54001450",
     "akademisyen": 40,
     "hata": 0,
     "eseri_olan": 40,
     "kaynakcasi_olan": 40,
-    "ortalama_sure_sn": 7.54,
-    "en_uzun_sure_sn": 18.7,
+    "ortalama_sure_sn": 4.34,
+    "en_uzun_sure_sn": 10.6,
     "tekrar_toplam": 0,
     "kullanim_tasmasi_toplam": 0,
     "tutarsiz_toplam": 0,
-    "toplam_kaynak": 6604,
+    "toplam_kaynak": 6603,
     "toplam_eklenen": 46,
-    "toplam_dogrulanamayan": 686,
-    "toplam_metinle_eslesen": 355,
+    "toplam_dogrulanamayan": 688,
+    "toplam_metinle_eslesen": 353,
     "ortalama_capraz_dogrulama": 0.834,
     "yil_celiskisi": 26,
     "yil_karsilastirilan": 2466,
@@ -28,7 +29,7 @@
     {
       "author_id": "A5094305123",
       "ad": "Raşit Emin Dalaslan",
-      "sure_sn": 14.8,
+      "sure_sn": 7.9,
       "http": 200,
       "eser": 13,
       "eser_kaynakcasiz": 1,
@@ -54,12 +55,12 @@
       "belirsiz_orani": 0.084,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 33
+      "istek_sayisi": 30
     },
     {
       "author_id": "A5080301231",
       "ad": "Cansu ŞENGÜL",
-      "sure_sn": 1.0,
+      "sure_sn": 0.6,
       "http": 200,
       "eser": 1,
       "eser_kaynakcasiz": 0,
@@ -90,7 +91,7 @@
     {
       "author_id": "A5121351506",
       "ad": "Furkan Ayyıldız",
-      "sure_sn": 4.7,
+      "sure_sn": 4.2,
       "http": 200,
       "eser": 1,
       "eser_kaynakcasiz": 0,
@@ -114,14 +115,14 @@
       "ana_alan_karsilastirilan": 35,
       "alt_alan_uyum": 0.75,
       "belirsiz_orani": 0.028,
-      "kume_sayisi": 2,
+      "kume_sayisi": 3,
       "kume_secimi": "siluet",
-      "istek_sayisi": 17
+      "istek_sayisi": 18
     },
     {
       "author_id": "A5114446285",
       "ad": "Maka Salia",
-      "sure_sn": 0.5,
+      "sure_sn": 0.3,
       "http": 200,
       "eser": 1,
       "eser_kaynakcasiz": 0,
@@ -152,7 +153,7 @@
     {
       "author_id": "A5051803320",
       "ad": "Yusuf Akemoğlu",
-      "sure_sn": 12.4,
+      "sure_sn": 5.4,
       "http": 200,
       "eser": 8,
       "eser_kaynakcasiz": 0,
@@ -166,9 +167,9 @@
       "openalex_kaynak": 292,
       "eklenen": 5,
       "capraz_dogrulama": 0.949,
-      "metinle_eslesen": 10,
+      "metinle_eslesen": 9,
       "aramayla_eslesen": 5,
-      "dogrulanamayan": 36,
+      "dogrulanamayan": 37,
       "yil_celiskisi": 6,
       "yil_karsilastirilan": 176,
       "crossref_hata": 0,
@@ -178,12 +179,12 @@
       "belirsiz_orani": 0.19,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 37
+      "istek_sayisi": 34
     },
     {
       "author_id": "A5062055565",
       "ad": "İsmet Özaydın",
-      "sure_sn": 2.8,
+      "sure_sn": 1.4,
       "http": 200,
       "eser": 2,
       "eser_kaynakcasiz": 0,
@@ -214,7 +215,7 @@
     {
       "author_id": "A5080679290",
       "ad": "İkrime Orkan Uçar",
-      "sure_sn": 7.9,
+      "sure_sn": 2.7,
       "http": 200,
       "eser": 4,
       "eser_kaynakcasiz": 2,
@@ -240,12 +241,12 @@
       "belirsiz_orani": 0.11,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 16
+      "istek_sayisi": 14
     },
     {
       "author_id": "A5046694160",
       "ad": "Cemre BAŞOL",
-      "sure_sn": 3.1,
+      "sure_sn": 1.9,
       "http": 200,
       "eser": 1,
       "eser_kaynakcasiz": 0,
@@ -269,14 +270,14 @@
       "ana_alan_karsilastirilan": 50,
       "alt_alan_uyum": 0.333,
       "belirsiz_orani": 0.123,
-      "kume_sayisi": 2,
-      "kume_secimi": "siluet",
-      "istek_sayisi": 13
+      "kume_sayisi": 5,
+      "kume_secimi": "kural",
+      "istek_sayisi": 12
     },
     {
       "author_id": "A5012297489",
       "ad": "İnci Hazal Ayas",
-      "sure_sn": 5.6,
+      "sure_sn": 2.2,
       "http": 200,
       "eser": 7,
       "eser_kaynakcasiz": 0,
@@ -302,12 +303,12 @@
       "belirsiz_orani": 0.056,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 18
+      "istek_sayisi": 17
     },
     {
       "author_id": "A5048957007",
       "ad": "Fatih Kurt",
-      "sure_sn": 3.7,
+      "sure_sn": 1.9,
       "http": 200,
       "eser": 3,
       "eser_kaynakcasiz": 0,
@@ -331,14 +332,14 @@
       "ana_alan_karsilastirilan": 59,
       "alt_alan_uyum": 0.371,
       "belirsiz_orani": 0.157,
-      "kume_sayisi": 3,
-      "kume_secimi": "siluet",
+      "kume_sayisi": 6,
+      "kume_secimi": "kural",
       "istek_sayisi": 13
     },
     {
       "author_id": "A5061286442",
       "ad": "Oğuz Köysal",
-      "sure_sn": 4.6,
+      "sure_sn": 2.4,
       "http": 200,
       "eser": 2,
       "eser_kaynakcasiz": 0,
@@ -364,12 +365,12 @@
       "belirsiz_orani": 0.0,
       "kume_sayisi": 2,
       "kume_secimi": "siluet",
-      "istek_sayisi": 12
+      "istek_sayisi": 11
     },
     {
       "author_id": "A5078412330",
       "ad": "Beyza Şahin",
-      "sure_sn": 4.9,
+      "sure_sn": 3.7,
       "http": 200,
       "eser": 1,
       "eser_kaynakcasiz": 0,
@@ -393,14 +394,14 @@
       "ana_alan_karsilastirilan": 50,
       "alt_alan_uyum": 0.393,
       "belirsiz_orani": 0.107,
-      "kume_sayisi": 7,
+      "kume_sayisi": 3,
       "kume_secimi": "siluet",
       "istek_sayisi": 21
     },
     {
       "author_id": "A5126936855",
       "ad": "Gümüş Funda Gökçe Demirci",
-      "sure_sn": 0.5,
+      "sure_sn": 0.3,
       "http": 200,
       "eser": 1,
       "eser_kaynakcasiz": 0,
@@ -431,7 +432,7 @@
     {
       "author_id": "A5003862832",
       "ad": "Yusuf Altun",
-      "sure_sn": 6.6,
+      "sure_sn": 4.5,
       "http": 200,
       "eser": 5,
       "eser_kaynakcasiz": 3,
@@ -455,14 +456,14 @@
       "ana_alan_karsilastirilan": 64,
       "alt_alan_uyum": 0.56,
       "belirsiz_orani": 0.169,
-      "kume_sayisi": 8,
-      "kume_secimi": "siluet",
-      "istek_sayisi": 23
+      "kume_sayisi": 6,
+      "kume_secimi": "kural",
+      "istek_sayisi": 22
     },
     {
       "author_id": "A5106320585",
       "ad": "Enes Çelik",
-      "sure_sn": 18.1,
+      "sure_sn": 10.3,
       "http": 200,
       "eser": 13,
       "eser_kaynakcasiz": 1,
@@ -475,7 +476,7 @@
       "toplam_tutarli": 1,
       "openalex_kaynak": 347,
       "eklenen": 0,
-      "capraz_dogrulama": 0.715,
+      "capraz_dogrulama": 0.718,
       "metinle_eslesen": 14,
       "aramayla_eslesen": 0,
       "dogrulanamayan": 18,
@@ -488,12 +489,12 @@
       "belirsiz_orani": 0.167,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 43
+      "istek_sayisi": 41
     },
     {
       "author_id": "A5004898402",
       "ad": "Engin Yurtçu",
-      "sure_sn": 7.8,
+      "sure_sn": 6.0,
       "http": 200,
       "eser": 6,
       "eser_kaynakcasiz": 1,
@@ -524,7 +525,7 @@
     {
       "author_id": "A5147322004",
       "ad": "Sadık Uslu",
-      "sure_sn": 2.2,
+      "sure_sn": 1.8,
       "http": 200,
       "eser": 1,
       "eser_kaynakcasiz": 0,
@@ -555,7 +556,7 @@
     {
       "author_id": "A5157945980",
       "ad": "Mehmet Burak Bostan",
-      "sure_sn": 4.0,
+      "sure_sn": 1.9,
       "http": 200,
       "eser": 2,
       "eser_kaynakcasiz": 0,
@@ -581,12 +582,12 @@
       "belirsiz_orani": 0.011,
       "kume_sayisi": 2,
       "kume_secimi": "siluet",
-      "istek_sayisi": 14
+      "istek_sayisi": 13
     },
     {
       "author_id": "A5001218667",
       "ad": "Yaşar Selman Gültekin",
-      "sure_sn": 13.7,
+      "sure_sn": 7.7,
       "http": 200,
       "eser": 7,
       "eser_kaynakcasiz": 0,
@@ -612,12 +613,12 @@
       "belirsiz_orani": 0.145,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 38
+      "istek_sayisi": 37
     },
     {
       "author_id": "A5065336638",
       "ad": "Haydar Göksu",
-      "sure_sn": 10.9,
+      "sure_sn": 5.1,
       "http": 200,
       "eser": 3,
       "eser_kaynakcasiz": 0,
@@ -643,12 +644,12 @@
       "belirsiz_orani": 0.068,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 22
+      "istek_sayisi": 19
     },
     {
       "author_id": "A5087904427",
       "ad": "İzzet KILINÇ",
-      "sure_sn": 4.6,
+      "sure_sn": 3.1,
       "http": 200,
       "eser": 3,
       "eser_kaynakcasiz": 1,
@@ -674,12 +675,12 @@
       "belirsiz_orani": 0.081,
       "kume_sayisi": 7,
       "kume_secimi": "kural",
-      "istek_sayisi": 20
+      "istek_sayisi": 19
     },
     {
       "author_id": "A5054224067",
       "ad": "Hatice Çobanoğlu",
-      "sure_sn": 4.9,
+      "sure_sn": 4.1,
       "http": 200,
       "eser": 6,
       "eser_kaynakcasiz": 3,
@@ -710,7 +711,7 @@
     {
       "author_id": "A5063354577",
       "ad": "Gökhan Yıldız",
-      "sure_sn": 9.5,
+      "sure_sn": 3.4,
       "http": 200,
       "eser": 5,
       "eser_kaynakcasiz": 0,
@@ -736,12 +737,12 @@
       "belirsiz_orani": 0.053,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 25
+      "istek_sayisi": 22
     },
     {
       "author_id": "A5074608025",
       "ad": "Ege Güleç Balbay",
-      "sure_sn": 9.7,
+      "sure_sn": 7.1,
       "http": 200,
       "eser": 12,
       "eser_kaynakcasiz": 7,
@@ -767,12 +768,12 @@
       "belirsiz_orani": 0.138,
       "kume_sayisi": 3,
       "kume_secimi": "siluet",
-      "istek_sayisi": 28
+      "istek_sayisi": 26
     },
     {
       "author_id": "A5055127990",
       "ad": "Görkem Dülger",
-      "sure_sn": 10.7,
+      "sure_sn": 4.3,
       "http": 200,
       "eser": 7,
       "eser_kaynakcasiz": 0,
@@ -798,12 +799,12 @@
       "belirsiz_orani": 0.121,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 30
+      "istek_sayisi": 27
     },
     {
       "author_id": "A5001002072",
       "ad": "Deniz Yağlıoğlu",
-      "sure_sn": 4.3,
+      "sure_sn": 4.2,
       "http": 200,
       "eser": 1,
       "eser_kaynakcasiz": 0,
@@ -834,7 +835,7 @@
     {
       "author_id": "A5027235039",
       "ad": "Muhammed Sadık Özbek",
-      "sure_sn": 15.4,
+      "sure_sn": 10.6,
       "http": 200,
       "eser": 11,
       "eser_kaynakcasiz": 5,
@@ -860,12 +861,12 @@
       "belirsiz_orani": 0.089,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 39
+      "istek_sayisi": 40
     },
     {
       "author_id": "A5058457129",
       "ad": "İbrahim Halil Damar",
-      "sure_sn": 4.6,
+      "sure_sn": 2.5,
       "http": 200,
       "eser": 4,
       "eser_kaynakcasiz": 0,
@@ -896,7 +897,7 @@
     {
       "author_id": "A5148906210",
       "ad": "Yasin Sevinç",
-      "sure_sn": 3.6,
+      "sure_sn": 3.0,
       "http": 200,
       "eser": 1,
       "eser_kaynakcasiz": 0,
@@ -927,7 +928,7 @@
     {
       "author_id": "A5099268910",
       "ad": "Atakan Tepe",
-      "sure_sn": 1.2,
+      "sure_sn": 0.7,
       "http": 200,
       "eser": 1,
       "eser_kaynakcasiz": 0,
@@ -958,7 +959,7 @@
     {
       "author_id": "A5048740447",
       "ad": "Nilüfer Ülgüdür",
-      "sure_sn": 5.6,
+      "sure_sn": 2.5,
       "http": 200,
       "eser": 2,
       "eser_kaynakcasiz": 0,
@@ -984,12 +985,12 @@
       "belirsiz_orani": 0.01,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 18
+      "istek_sayisi": 16
     },
     {
       "author_id": "A5137926893",
       "ad": "B Afşar",
-      "sure_sn": 0.9,
+      "sure_sn": 1.5,
       "http": 200,
       "eser": 1,
       "eser_kaynakcasiz": 0,
@@ -1015,12 +1016,12 @@
       "belirsiz_orani": 0.0,
       "kume_sayisi": 0,
       "kume_secimi": null,
-      "istek_sayisi": 4
+      "istek_sayisi": 5
     },
     {
       "author_id": "A5017196189",
       "ad": "Şahin Danışman",
-      "sure_sn": 12.4,
+      "sure_sn": 6.7,
       "http": 200,
       "eser": 7,
       "eser_kaynakcasiz": 1,
@@ -1046,17 +1047,17 @@
       "belirsiz_orani": 0.066,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 37
+      "istek_sayisi": 34
     },
     {
       "author_id": "A5077169068",
       "ad": "Ufuk Koca Çalışkan",
-      "sure_sn": 13.5,
+      "sure_sn": 8.4,
       "http": 200,
       "eser": 12,
       "eser_kaynakcasiz": 7,
-      "birlesik_kaynak": 261,
-      "toplam_atif": 261,
+      "birlesik_kaynak": 260,
+      "toplam_atif": 260,
       "tekrar_id": 0,
       "tekrar_doi": 0,
       "tekrar_baslik": 0,
@@ -1064,25 +1065,25 @@
       "toplam_tutarli": 1,
       "openalex_kaynak": 258,
       "eklenen": 3,
-      "capraz_dogrulama": 0.751,
+      "capraz_dogrulama": 0.754,
       "metinle_eslesen": 12,
       "aramayla_eslesen": 3,
       "dogrulanamayan": 19,
       "yil_celiskisi": 2,
       "yil_karsilastirilan": 92,
       "crossref_hata": 0,
-      "ana_alan_uyum": 0.548,
-      "ana_alan_karsilastirilan": 217,
-      "alt_alan_uyum": 0.355,
-      "belirsiz_orani": 0.162,
+      "ana_alan_uyum": 0.551,
+      "ana_alan_karsilastirilan": 216,
+      "alt_alan_uyum": 0.357,
+      "belirsiz_orani": 0.163,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 38
+      "istek_sayisi": 35
     },
     {
       "author_id": "A5087850582",
       "ad": "Gülbin Sezen",
-      "sure_sn": 9.8,
+      "sure_sn": 5.3,
       "http": 200,
       "eser": 7,
       "eser_kaynakcasiz": 1,
@@ -1108,12 +1109,12 @@
       "belirsiz_orani": 0.106,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 28
+      "istek_sayisi": 25
     },
     {
       "author_id": "A5019288455",
       "ad": "İlker Kılıçcıoğlu",
-      "sure_sn": 12.7,
+      "sure_sn": 4.6,
       "http": 200,
       "eser": 7,
       "eser_kaynakcasiz": 0,
@@ -1139,12 +1140,12 @@
       "belirsiz_orani": 0.111,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 24
+      "istek_sayisi": 21
     },
     {
       "author_id": "A5093028400",
       "ad": "İsmail Aşatır",
-      "sure_sn": 8.2,
+      "sure_sn": 4.8,
       "http": 200,
       "eser": 4,
       "eser_kaynakcasiz": 1,
@@ -1168,14 +1169,14 @@
       "ana_alan_karsilastirilan": 98,
       "alt_alan_uyum": 0.38,
       "belirsiz_orani": 0.285,
-      "kume_sayisi": 4,
-      "kume_secimi": "siluet",
-      "istek_sayisi": 22
+      "kume_sayisi": 8,
+      "kume_secimi": "kural",
+      "istek_sayisi": 21
     },
     {
       "author_id": "A5090364269",
       "ad": "Osman Aktan",
-      "sure_sn": 18.7,
+      "sure_sn": 9.7,
       "http": 200,
       "eser": 8,
       "eser_kaynakcasiz": 1,
@@ -1188,10 +1189,10 @@
       "toplam_tutarli": 1,
       "openalex_kaynak": 488,
       "eklenen": 2,
-      "capraz_dogrulama": 0.965,
-      "metinle_eslesen": 66,
+      "capraz_dogrulama": 0.967,
+      "metinle_eslesen": 65,
       "aramayla_eslesen": 2,
-      "dogrulanamayan": 114,
+      "dogrulanamayan": 115,
       "yil_celiskisi": 0,
       "yil_karsilastirilan": 49,
       "crossref_hata": 0,
@@ -1201,12 +1202,12 @@
       "belirsiz_orani": 0.082,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 45
+      "istek_sayisi": 42
     },
     {
       "author_id": "A5048225327",
       "ad": "Ahmet Kürşat ALBAYRAK",
-      "sure_sn": 14.2,
+      "sure_sn": 6.6,
       "http": 200,
       "eser": 8,
       "eser_kaynakcasiz": 0,
@@ -1232,12 +1233,12 @@
       "belirsiz_orani": 0.187,
       "kume_sayisi": 8,
       "kume_secimi": "kural",
-      "istek_sayisi": 41
+      "istek_sayisi": 38
     },
     {
       "author_id": "A5013685708",
       "ad": "Levent GÖRÜN",
-      "sure_sn": 7.3,
+      "sure_sn": 8.3,
       "http": 200,
       "eser": 3,
       "eser_kaynakcasiz": 0,

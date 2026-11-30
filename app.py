@@ -191,6 +191,10 @@ def api_references():
                 "shown_refs": len(references),
                 "capped": total_unique > MAX_REFERENCES,
                 "works_capped": len(works) >= 1000,  # yazarın dönemdeki yayınları 1000 ile sınırlı
+                # Yayınların çoğu veri seti / örnek kaydıysa (türü dataset ya da other, başlığı bir adres)
+                # bu profil büyük ihtimalle bir kişiye değil, kurum ya da veri yayıncısına aittir
+                "dataset_share": round(sum(1 for w in works if w.get("type") in ("dataset", "other")
+                                           or (w.get("title") or "").startswith("http")) / len(works), 3),
                 "max_refs": MAX_REFERENCES,
             },
             "analysis": analiz_et(references),
