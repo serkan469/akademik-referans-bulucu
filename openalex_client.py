@@ -6,6 +6,7 @@ import gzip
 import json
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 import requests
@@ -79,7 +80,7 @@ class OpenAlexClient:
         return self.istek(f"{self.base_url}/{endpoint}", params, endpoint, self._aciklama(endpoint, params))
 
     def istek(self, url: str, params: dict = None, etiket: str = "", aciklama: str = "",
-              bulunamazsa_none: bool = False):
+              bulunamazsa_none: bool = False, deneme: int = None):
         """
         Herhangi bir JSON API'ye (OpenAlex, Crossref, Semantic Scholar) GET isteği atar.
         Her denemenin süresi ve boyutu ağ kaydına yazılır; 429/5xx'te bekleyip tekrar dener.
@@ -87,7 +88,7 @@ class OpenAlexClient:
         """
         params = dict(params or {})
         last_exc = None
-        for attempt in range(self.max_retries):
+        for attempt in range(deneme or self.max_retries):
             t0 = time.perf_counter()
             try:
                 # stream=True: gövdeyi ham (sıkıştırılmış) haliyle okuyup ağdan gelen
@@ -122,22 +123,50 @@ class OpenAlexClient:
                 time.sleep(1 + attempt * 2)
         raise last_exc or RuntimeError(f"{etiket} isteği başarısız")
 
-    def get_works_by_dois(self, dois: list, chunk_size: int = 50) -> dict:
-        """DOI listesini OpenAlex kimliklerine çevirir: {doi(küçük harf): 'W123'}."""
-        temiz = sorted({d.lower() for d in dois if d and "|" not in d and "," not in d})
+    def _paralel(self, parcalar: list, parametre, is_parcacigi: int = 4) -> list:
+        """Toplu sorgu parçalarını aynı anda en fazla 4 istekle gönderir (sırayla beklemek yerine)."""
+        if len(parcalar) <= 1:
+            return [w for p in parcalar for w in self._parcali_sorgu(p, parametre)]
+        kayit = getattr(self._yerel, "kayit", None)
+
+        def calis(parca):
+            self._yerel.kayit = kayit  # ağ kaydı paralel isteklerde de tutulsun
+            return self._parcali_sorgu(parca, parametre)
+
+        with ThreadPoolExecutor(max_workers=is_parcacigi) as havuz:
+            sonuclar = list(havuz.map(calis, parcalar))
+        self._yerel.kayit = kayit
+        return [w for s in sonuclar for w in s]
+
+    def _parcali_sorgu(self, liste: list, parametre) -> list:
+        """
+        Toplu sorguyu dener; başarısız olursa (ör. listede OpenAlex'in kabul etmediği tek bir
+        bozuk DOI varsa) listeyi ikiye bölüp tekrar dener. Böylece tek hatalı kayıt yüzünden
+        50 kaydın hepsi kaybolmaz; sadece bozuk olan atlanır.
+        """
+        try:
+            return self._get("works", parametre(liste)).get("results", [])
+        except requests.HTTPError as exc:
+            durum = getattr(exc.response, "status_code", None)
+            if durum not in (400, 414) or len(liste) == 1:
+                print(f"[UYARI] Toplu sorgu başarısız ({len(liste)} kayıt): {exc}")
+                return []
+            orta = len(liste) // 2
+            return self._parcali_sorgu(liste[:orta], parametre) + self._parcali_sorgu(liste[orta:], parametre)
+        except Exception as exc:
+            print(f"[UYARI] Toplu sorgu başarısız ({len(liste)} kayıt): {exc}")
+            return []
+
+    def get_works_by_dois(self, dois: list, chunk_size: int = 100) -> dict:
+        """DOI listesini OpenAlex kimliklerine çevirir: {doi(küçük harf): 'W123'} (4 paralel istek)."""
+        temiz = sorted({d.lower() for d in dois if d and "|" not in d and "," not in d and len(d) < 200})
+        parcalar = [temiz[i: i + chunk_size] for i in range(0, len(temiz), chunk_size)]
         sonuc = {}
-        for i in range(0, len(temiz), chunk_size):
-            parca = temiz[i: i + chunk_size]
-            try:
-                data = self._get("works", {"filter": "doi:" + "|".join(parca), "per_page": chunk_size,
-                                           "select": "id,doi,publication_year"})
-            except Exception as exc:
-                print(f"[UYARI] DOI eşleştirme başarısız: {exc}")
-                continue
-            for w in data.get("results", []):
-                d = (w.get("doi") or "").lower().replace("https://doi.org/", "")
-                if d:
-                    sonuc[d] = {"id": clean_id(w.get("id")), "yil": w.get("publication_year")}
+        for w in self._paralel(parcalar, lambda c: {"filter": "doi:" + "|".join(c), "per_page": chunk_size,
+                                                    "select": "id,doi,publication_year"}):
+            d = (w.get("doi") or "").lower().replace("https://doi.org/", "")
+            if d:
+                sonuc[d] = {"id": clean_id(w.get("id")), "yil": w.get("publication_year")}
         return sonuc
 
     def _get_all(self, endpoint: str, params: dict, max_items: int) -> list:
@@ -276,41 +305,29 @@ class OpenAlexClient:
     # ------------------------------------------------------------------ #
     def get_works_by_ids(self, work_ids: list, chunk_size: int = 50) -> list:
         """
-        OpenAlex ID listesi alır, referans detaylarını toplu sorgular.
+        OpenAlex ID listesi alır, referans detaylarını toplu sorgular (4 paralel istek).
         Sonuçlar gönderilen ID sırasıyla döner.
         """
         if not work_ids:
             return []
 
         clean = [clean_id(wid) for wid in work_ids]
+        secim = ("id,title,publication_year,authorships,primary_location,type,doi,biblio,"
+                 "open_access,abstract_inverted_index,primary_topic")
+        parcalar = [clean[i: i + chunk_size] for i in range(0, len(clean), chunk_size)]
         by_id = {}
-        for i in range(0, len(clean), chunk_size):
-            chunk = clean[i: i + chunk_size]
-            params = {
-                "filter": f"openalex:{'|'.join(chunk)}",
-                "per_page": chunk_size,
-                "select": (
-                    "id,title,publication_year,authorships,"
-                    "primary_location,type,doi,biblio,open_access,"
-                    "abstract_inverted_index,primary_topic"
-                ),
-            }
-            try:
-                data = self._get("works", params)
-                for w in data.get("results", []):
-                    by_id[clean_id(w.get("id"))] = w
-            except Exception as exc:
-                print(f"[UYARI] Referans grubu alınamadı: {exc}")
-            time.sleep(0.12)  # OpenAlex'e nazik davran
+        for w in self._paralel(parcalar, lambda c: {"filter": f"openalex:{'|'.join(c)}",
+                                                    "per_page": chunk_size, "select": secim}):
+            by_id[clean_id(w.get("id"))] = w
 
         return [self._format_reference(by_id[w]) for w in clean if w in by_id]
 
     def _format_reference(self, raw: dict) -> dict:
         authorships = raw.get("authorships") or []
         authors = [
-            a.get("author", {}).get("display_name", "")
+            ((a.get("author") or {}).get("display_name") or "")
             for a in authorships[:6]
-            if a.get("author", {}).get("display_name")
+            if (a.get("author") or {}).get("display_name")
         ]
         if len(authorships) > 6:
             authors.append("et al.")

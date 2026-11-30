@@ -55,23 +55,38 @@ def metin_anahtari(metin: str) -> str:
 
 
 _ONBELLEK = {}  # aynı yayın tekrar sorulursa ağa çıkmadan cevap ver (uygulama açık kaldıkça)
+ONBELLEK_SINIRI = 20000  # bellek sınırsız büyümesin: en eski kayıtlar silinir
+CROSSREF_SINIRI = 150    # çok üretken yazarlarda en yeni 150 yayının Crossref kaynakçası sorulur
+S2_SINIRI = 10           # Semantic Scholar (yavaş, yedek) en fazla 10 yayın için sorulur
 
 
 def _onbellekli(anahtar, fonk):
     if anahtar not in _ONBELLEK:
-        _ONBELLEK[anahtar] = fonk()
+        sonuc = fonk()
+        if sonuc.get("hata"):
+            return sonuc  # geçici hatalar önbelleğe alınmaz
+        while len(_ONBELLEK) >= ONBELLEK_SINIRI:
+            _ONBELLEK.pop(next(iter(_ONBELLEK)))
+        _ONBELLEK[anahtar] = sonuc
     return _ONBELLEK[anahtar]
 
 
 def _crossref_kaynakca(client, doi: str) -> dict:
-    return _onbellekli(("CR", doi), lambda: _crossref_getir(client, doi))
+    return _onbellekli(("CR", doi), lambda: _guvenli(_crossref_getir, client, doi))
+
+
+def _guvenli(fonk, client, doi):
+    try:
+        return fonk(client, doi)
+    except Exception as exc:
+        return {"bulundu": False, "kayitlar": [], "bildirilen": 0, "hata": str(exc)[:80]}
 
 
 def _crossref_getir(client, doi: str) -> dict:
     veri = client.istek(CROSSREF + quote(doi), None, "crossref", "yayının kaynakçası", bulunamazsa_none=True)
     if not veri:
         return {"bulundu": False, "kayitlar": [], "bildirilen": 0}
-    m = veri.get("message", {})
+    m = veri.get("message") or {}
     kayitlar = []
     for r in m.get("reference") or []:
         metin = r.get("unstructured") or " ".join(
@@ -86,12 +101,12 @@ def _crossref_getir(client, doi: str) -> dict:
 
 
 def _s2_kaynakca(client, doi: str) -> dict:
-    return _onbellekli(("S2", doi), lambda: _s2_getir(client, doi))
+    return _onbellekli(("S2", doi), lambda: _guvenli(_s2_getir, client, doi))
 
 
 def _s2_getir(client, doi: str) -> dict:
     veri = client.istek(S2 + quote(doi) + "/references", {"fields": "externalIds,title,year", "limit": 1000},
-                        "semanticscholar", "yayının kaynakçası (yedek)", bulunamazsa_none=True)
+                        "semanticscholar", "yayının kaynakçası (yedek)", bulunamazsa_none=True, deneme=2)
     if not veri:
         return {"bulundu": False, "kayitlar": [], "bildirilen": 0}
     kayitlar = []
@@ -133,20 +148,26 @@ def birlestir(client, works: list, crossref: bool = True, semantic_scholar: bool
             except Exception as exc:
                 eser_kaynaklari[wid]["CR"] = {"bulundu": False, "kayitlar": [], "bildirilen": 0, "hata": str(exc)[:80]}
         hedef = [wid for wid, e in eser_kaynaklari.items() if e["doi"]]
+        atlanan_cr = max(0, len(hedef) - CROSSREF_SINIRI)
+        hedef = hedef[:CROSSREF_SINIRI]  # yayınlar en yeniden eskiye sıralı gelir
         with ThreadPoolExecutor(max_workers=6) as havuz:
             list(havuz.map(cr_getir, hedef))
         client._yerel.kayit = kayit
 
     # --- 3) Semantic Scholar: sadece kaynakçası hâlâ boş olan yayınlar (yedek, sıralı ve yavaş)
+    atlanan_s2 = 0
     if semantic_scholar:
-        for wid, e in eser_kaynaklari.items():
-            cr_bos = not e["CR"] or not e["CR"]["kayitlar"]
-            if e["doi"] and not e["OA"] and cr_bos:
-                try:
-                    e["S2"] = _s2_kaynakca(client, e["doi"])
-                except Exception as exc:
-                    e["S2"] = {"bulundu": False, "kayitlar": [], "bildirilen": 0, "hata": str(exc)[:80]}
-                time.sleep(1.0)  # Semantic Scholar anahtarsız: saniyede ~1 istek
+        adaylar = [e for e in eser_kaynaklari.values()
+                   if e["doi"] and not e["OA"] and (not e["CR"] or not e["CR"]["kayitlar"])]
+        atlanan_s2 = max(0, len(adaylar) - S2_SINIRI)
+        ardisik_hata = 0
+        for e in adaylar[:S2_SINIRI]:
+            if ardisik_hata >= 2:  # devre kesici: servis yanıt vermiyorsa beklemeyi bırak
+                atlanan_s2 += 1
+                continue
+            e["S2"] = _s2_kaynakca(client, e["doi"])
+            ardisik_hata = ardisik_hata + 1 if e["S2"].get("hata") else 0
+            time.sleep(1.0)  # Semantic Scholar anahtarsız: saniyede ~1 istek
 
     # --- 4) DOI -> OpenAlex kimliği eşleştirmesi (tek toplu sorgu)
     dis_doiler = {r["doi"] for e in eser_kaynaklari.values() for k in ("CR", "S2") if e[k]
@@ -205,6 +226,8 @@ def birlestir(client, works: list, crossref: bool = True, semantic_scholar: bool
         "doi_eslesen": len(eslesme), "doi_sorulan": len(dis_doiler),
         "yil_celiskisi": yil_celiskisi, "yil_karsilastirilan": yil_karsilastirilan,
         "kaynaksiz_eser": sum(1 for v in eser_ref.values() if v == 0),
+        "crossref_atlanan": atlanan_cr if crossref else 0,
+        "s2_atlanan": atlanan_s2,
     }
     liste = sorted(
         ({"metin": d["metin"][:400], "yil": d["yil"], "doi": d["doi"], "kaynaklar": sorted(d["kaynaklar"]),
@@ -261,7 +284,30 @@ def dogrulanamayanlari_coz(client, birlesim: dict, referanslar: list, arama_limi
     Yeni bulunan kaynakların OpenAlex kimliklerini döndürür (ayrıntıları çekilmek üzere).
     """
     usage, koken, kumeler = birlesim["usage"], birlesim["koken"], birlesim["eser_kume"]
-    bilinen = [(r["id"], r.get("title") or "", r.get("year")) for r in referanslar]
+    # Hızlı eşleştirme için kelime dizini: kelime -> o kelimeyi içeren bilinen başlıklar.
+    # (Her düz metni her başlıkla tek tek karşılaştırmak binlerce kaynakta çok yavaş olurdu.)
+    basliklar, dizin = [], defaultdict(list)
+    for r in referanslar:
+        if len(metin_anahtari(r.get("title"))) < 20:
+            continue
+        kelimeler = _kelimeler(r.get("title"))
+        if not kelimeler:
+            continue
+        basliklar.append((r["id"], kelimeler, r.get("year")))
+        for k in kelimeler:
+            dizin[k].append(len(basliklar) - 1)
+
+    def bilinen_esles(d):
+        km = _kelimeler(d["metin"])
+        sayim = Counter(i for k in km for i in dizin.get(k, ()))
+        en_iyi = None
+        for i, ortak in sayim.items():
+            rid, kb, yil = basliklar[i]
+            if ortak / len(kb) >= 0.85 and not (yil and d["yil"] and abs(int(yil) - int(d["yil"])) > 1):
+                if en_iyi is None or ortak / len(kb) > en_iyi[1]:
+                    en_iyi = (rid, ortak / len(kb))
+        return en_iyi[0] if en_iyi else None
+
     kalan, yeni_idler = [], set()
     sayac = {"bilinenle": 0, "aramayla": 0}
 
@@ -276,7 +322,7 @@ def dogrulanamayanlari_coz(client, birlesim: dict, referanslar: list, arama_limi
         sayac[kaynak_turu] += 1
 
     for d in birlesim["dogrulanamayan"]:
-        hedef = next((i for i, t, y in bilinen if _baslik_eslesir(t, d["metin"], y, d["yil"])), None)
+        hedef = bilinen_esles(d)
         if hedef:
             bagla(d, hedef, "bilinenle")
         else:
@@ -324,35 +370,74 @@ def dogrulanamayanlari_coz(client, birlesim: dict, referanslar: list, arama_limi
 # --------------------------------------------------------------------------- #
 #  AYNI ESERİN BİRDEN FAZLA KAYDI (OpenAlex'teki çift kayıtlar)               #
 # --------------------------------------------------------------------------- #
+def _soyadlari(r: dict) -> set:
+    """Yazar listesinden sadeleştirilmiş soyadları ('et al.' ve grup adları hariç)."""
+    sonuc = set()
+    for a in r.get("authors") or []:
+        a = metin_anahtari(a)
+        if not a or a == "et al" or "collaboration" in a or "consortium" in a:
+            continue
+        sonuc.add(a.split()[-1])
+    return sonuc
+
+
+def _ikincil_surum(r: dict) -> bool:
+    """Ön baskı, arşiv kopyası ya da DOI'siz kayıt mı? (aynı eserin ikincil sürümü olabilir)"""
+    doi = (r.get("doi") or "").lower()
+    return (r.get("type") in ("preprint", "dataset", "other") or not doi or "arxiv" in doi
+            or "zenodo" in doi or "figshare" in doi)
+
+
+def _ayni_eser(a: dict, b: dict) -> bool:
+    if a.get("year") and b.get("year") and abs(int(a["year"]) - int(b["year"])) > 1:
+        return False
+    sa, sb = _soyadlari(a), _soyadlari(b)
+    if sa and sb:
+        if sa & sb:
+            return True  # en az bir ortak yazar soyadı
+        # Çok yazarlı makalede sadece ilk 6 yazarı görüyoruz ("et al."); ortak yazar görünmeyebilir.
+        # Bu durumda diğer kayıt DOI'siz bir ikincil sürümse (kongre özeti, arşiv kopyası) aynı eser sayılır.
+        kisaltilmis = "et al." in (a.get("authors") or []) or "et al." in (b.get("authors") or [])
+        return kisaltilmis and (_ikincil_surum(a) or _ikincil_surum(b))
+    # Yazar bilgisi yok ya da sadece grup adı ("ATLAS Collaboration"): biri ikincil sürüm olmalı
+    return _ikincil_surum(a) or _ikincil_surum(b)
+
+
 def tekrarlari_birlestir(birlesim: dict, referanslar: list) -> list:
     """
-    OpenAlex bazen aynı makaleyi farklı DOI'lerle iki ayrı kayıt olarak tutar.
-    Başlığı (sadeleştirilmiş), yılı ve dergisi aynı olan kayıtlar tek kayıtta birleştirilir:
-    en çok veri kaynağında geçen / DOI'si olan kayıt korunur, diğerleri ona bağlanır.
-    Aynı yayın iki kaydı da kaynak gösterdiyse kaynak bir kez sayılır.
+    OpenAlex aynı eserin farklı sürümlerini ayrı kayıt olarak tutabilir: ön baskı ve dergi sürümü,
+    kurum arşivindeki kopya, başka dergide tekrar basım, farklı DOI'li çift kayıt...
+    Başlığı aynı, yılı en fazla 1 farklı ve en az bir yazarı ortak olan kayıtlar tek kayıtta birleştirilir.
+    (Aynı başlıklı ama yazarları farklı eserler, ör. ATLAS ve CMS deneylerinin makaleleri, birleştirilmez.)
+    Korunan kayıt: en çok veri kaynağında geçen, dergi sürümü olan, DOI'si olan.
+    Aynı yayın iki sürümü de kaynak gösterdiyse kaynak bir kez sayılır.
     """
     gruplar = {}
     for r in referanslar:
         anahtar = metin_anahtari(r.get("title"))
         if len(anahtar) < 20:
             continue  # "Introduction" gibi kısa/genel başlıklar birleştirilmez
-        gruplar.setdefault((anahtar, r.get("year"), metin_anahtari(r.get("journal"))), []).append(r)
+        gruplar.setdefault(anahtar, []).append(r)
 
     usage, koken, kumeler = birlesim["usage"], birlesim["koken"], birlesim["eser_kume"]
     silinen = set()
     for grup in gruplar.values():
         if len(grup) < 2:
             continue
-        grup.sort(key=lambda r: (-len(koken.get(r["id"], ())), not r.get("doi"), r["id"]))
-        ana, digerleri = grup[0], grup[1:]
-        for d in digerleri:
-            silinen.add(d["id"])
-            koken[ana["id"]] |= koken.pop(d["id"], set())
-            for wid, kume in kumeler.items():
-                if d["id"] in kume:
-                    kume.discard(d["id"])
-                    kume.add(ana["id"])
-                    birlesim["eser_ref"][wid] = len(kume)
+        grup.sort(key=lambda r: (-len(koken.get(r["id"], ())), _ikincil_surum(r), not r.get("doi"), r["id"]))
+        kalanlar = grup[:]
+        while kalanlar:
+            ana = kalanlar.pop(0)
+            esler = [r for r in kalanlar if _ayni_eser(ana, r)]
+            for d in esler:
+                kalanlar.remove(d)
+                silinen.add(d["id"])
+                koken[ana["id"]] |= koken.pop(d["id"], set())
+                for wid, kume in kumeler.items():
+                    if d["id"] in kume:
+                        kume.discard(d["id"])
+                        kume.add(ana["id"])
+                        birlesim["eser_ref"][wid] = len(kume)
     if silinen:
         usage.clear()
         for kume in kumeler.values():

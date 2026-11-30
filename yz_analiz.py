@@ -87,7 +87,7 @@ def ozet_metni(ters_dizin) -> str:
 # --------------------------------------------------------------------------- #
 #  2) TF-IDF VEKTÖRLERİ                                                        #
 # --------------------------------------------------------------------------- #
-def tfidf_vektorleri(belgeler: list, en_az_belge: int = 2) -> tuple:
+def tfidf_vektorleri(belgeler: list, en_az_belge: int = 2, en_fazla_kelime: int = 40) -> tuple:
     """
     Her belgeyi {kelime: ağırlık} sözlüğü olarak döndürür (seyrek vektör).
     tf  = kelimenin belgedeki sıklığı / belgedeki kelime sayısı
@@ -111,6 +111,9 @@ def tfidf_vektorleri(belgeler: list, en_az_belge: int = 2) -> tuple:
             continue
         sayim = Counter(t)
         v = {k: (c / len(t)) * idf[k] for k, c in sayim.items()}
+        if en_fazla_kelime and len(v) > en_fazla_kelime:
+            # Uzun özetlerde sadece en ayırt edici kelimeler tutulur (hız + gürültü azaltma)
+            v = dict(sorted(v.items(), key=lambda kv: (-kv[1], kv[0]))[:en_fazla_kelime])
         uzunluk = math.sqrt(sum(x * x for x in v.values()))
         vektorler.append({k: x / uzunluk for k, x in v.items()})
     return vektorler, idf
@@ -234,7 +237,7 @@ def konu_kumeleri(referanslar: list, en_fazla_kume: int = 8) -> dict:
     ust_sinir = max(2, min(en_fazla_kume, len(vs) // 8))  # her kümeye ortalama en az ~8 kaynak
     denemeler = {}
     for k in range(2, ust_sinir + 1):
-        atama = kmeans_coklu(vs, k)
+        atama, _ = kmeans(vs, k)  # skor karşılaştırması için tek başlangıç yeterli
         skor = siluet_skoru(vs, atama)
         denemeler[k] = (atama, skor)
         sonuc["tried"].append({"k": k, "silhouette": round(skor, 4)})
@@ -247,7 +250,9 @@ def konu_kumeleri(referanslar: list, en_fazla_kume: int = 8) -> dict:
         k, sonuc["k_secim"] = en_iyi_k, "siluet"
     else:
         k, sonuc["k_secim"] = kural_k, "kural"
-    atama, skor = denemeler[k]
+    # Seçilen k için K-Means 3 farklı başlangıçla çalıştırılır, en iyi sonuç alınır
+    atama = kmeans_coklu(vs, k)
+    skor = siluet_skoru(vs, atama)
     sonuc["k"], sonuc["silhouette"] = k, round(skor, 4)
 
     # Kümeleri büyüklüğe göre sırala ve etiketle

@@ -688,7 +688,10 @@ function renderArticle(author, data) {
       }
     }
   } else if (!allRefs.length) {
-    $('abstractText').textContent = `${author.name}, bu dönemde ${st.total_works} eser yayımlamış; ancak bu eserlerin kaynakçaları OpenAlex'te kayıtlı değil. Bu durum özellikle bazı Türkçe dergilerde görülür.`;
+    const nU = (data.unverified || []).length;
+    $('abstractText').textContent = `${author.name}, bu dönemde ${st.total_works} eser yayımlamış; ancak bu eserlerin doğrulanabilen bir kaynakçası seçilen veri kaynaklarında (OpenAlex, Crossref, Semantic Scholar) bulunamadı. ` +
+      (nU ? `${nU} kaynak sadece düz metin olarak bulundu ve aşağıdaki "Doğrulanamayan kaynaklar" listesinde gösteriliyor. ` : '') +
+      `Bu durum veri seti, ön baskı ve kaynakçasını bildirmeyen dergilerde sık görülür.`;
   } else {
     const big = t && t.clusters.length ? t.clusters[0] : null;
     const topJ = s.top_journals.length ? s.top_journals[0] : null;
@@ -711,7 +714,8 @@ function renderArticle(author, data) {
   ];
   $('keyFigures').innerHTML = figs.map(f => `<div class="stat"><div class="v">${f[0]}</div><div class="l">${f[1]}</div></div>`).join('');
 
-  if (st.capped) showInfo(`${fmt(st.unique_refs)} farklı kaynak bulundu; en çok kullanılan ${fmt(st.shown_refs)} tanesinin ayrıntısı getirildi ve analiz edildi.`);
+  if (st.works_capped) showInfo(`Bu yazarın seçilen dönemde 1000'den fazla yayını var; en yeni 1000 yayın tarandı. Bu kadar çok yayın genellikle bir kurumun ya da büyük bir ortak çalışmanın tek profilde toplandığını gösterir.`);
+  else if (st.capped) showInfo(`${fmt(st.unique_refs)} farklı kaynak bulundu; en çok kullanılan ${fmt(st.shown_refs)} tanesinin ayrıntısı getirildi ve analiz edildi.`);
 
   drawYearChart(s);
   drawTopics(t);
@@ -1205,9 +1209,11 @@ function renderQuality(q, unv) {
     `Birleştirme sonucu ${fmt(q.birlesik)} farklı kaynak elde edildi; ${fmt(q.eklenen)} tanesi OpenAlex'in listesinde yoktu ve diğer kaynaklar sayesinde eklendi. ` +
     `Kaynakların ${pct(iki / q.birlesik)} kadarı birden fazla veri kaynağında geçiyor (çapraz doğrulama). ` +
     `${fmt(q.metinle_eslesen || 0)} düz metin kayıt zaten bilinen kaynaklarla eşleştirilerek iki kez sayılması önlendi, ${fmt(q.aramayla_eslesen || 0)} tanesi başlık aramasıyla bulundu. ` +
-    (q.cift_kayit_birlestirilen ? `OpenAlex'te aynı eserin farklı DOI'lerle tutulan ${fmt(q.cift_kayit_birlestirilen)} çift kaydı tek kayıtta birleştirildi. ` : '') +
+    (q.cift_kayit_birlestirilen ? `Aynı eserin OpenAlex'te ayrı tutulan ${fmt(q.cift_kayit_birlestirilen)} ek sürümü (ön baskı, arşiv kopyası, tekrar basım) tek kayıtta birleştirildi. ` : '') +
     (q.yil_karsilastirilan ? `Yayın yılı ${fmt(q.yil_karsilastirilan)} kayıtta karşılaştırıldı, ${fmt(q.yil_celiskisi)} çelişki bulundu. ` : '') +
-    (q.kaynaksiz_eser ? `${fmt(q.kaynaksiz_eser)} yayının hiçbir kaynakta kaynakçası bulunamadı.` : '');
+    (q.kaynaksiz_eser ? `${fmt(q.kaynaksiz_eser)} yayının hiçbir kaynakta kaynakçası bulunamadı. ` : '') +
+    (q.crossref_atlanan ? `Süreyi makul tutmak için Crossref'e en yeni ${fmt(q.kaynaklar.CR.sorulan)} yayın soruldu, ${fmt(q.crossref_atlanan)} yayın atlandı. ` : '') +
+    (q.s2_atlanan ? `Semantic Scholar'a ${fmt(q.s2_atlanan)} yayın sorulmadı (yedek kaynak sınırı ya da servis yanıt vermedi).` : '');
   $('qUnverifiedBox').style.display = unv.length ? '' : 'none';
   $('qUnverifiedTitle').textContent = `Doğrulanamayan kaynaklar (${fmt(q.dogrulanamayan)})`;
   $('qUnverified').innerHTML = unv.map(u => `<li>${escHtml(u.metin)} ${u.kaynaklar.map(k => `<b class="src-tag src-${k}">${k}</b>`).join('')}${u.kullanim > 1 ? ` <span style="color:var(--muted)">(${u.kullanim} eserde)</span>` : ''}</li>`).join('');

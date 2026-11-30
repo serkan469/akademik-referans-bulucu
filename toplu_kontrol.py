@@ -62,6 +62,57 @@ def akademisyen_sec(kurum: str, sayi: int) -> list:
     return secilen[:sayi]
 
 
+def dunyadan_sec(sayi: int, tohum: int = 7) -> list:
+    """Tüm OpenAlex'ten, son 1 yılda yayını olan yazarları rastgele seçer (her yayından bir yazar)."""
+    veri = client._get("works", {"filter": f"from_publication_date:{days_ago(365)}", "sample": min(200, sayi * 3),
+                                 "seed": tohum, "per_page": 200, "select": "id,authorships"})
+    rnd = random.Random(tohum)
+    secilen = {}
+    for w in veri.get("results", []):
+        yazarlar = [a for a in (w.get("authorships") or []) if (a.get("author") or {}).get("id")]
+        if yazarlar:
+            a = rnd.choice(yazarlar)["author"]
+            secilen[a["id"].replace("https://openalex.org/", "")] = a.get("display_name") or ""
+    liste = sorted(secilen.items())
+    rnd.shuffle(liste)
+    return liste[:sayi]
+
+
+def uc_durumlar() -> list:
+    """Sorun çıkarması muhtemel profilleri bilerek seçer."""
+    secilen = []
+    durumlar = [
+        ("dev ortak çalışma (2000+ yazarlı makale)", {"filter": f"authors_count:>2000,from_publication_date:{days_ago(365)}"}),
+        ("Çince yayın", {"filter": f"language:zh,from_publication_date:{days_ago(365)}"}),
+        ("Arapça yayın", {"filter": f"language:ar,from_publication_date:{days_ago(365)}"}),
+        ("Rusça yayın", {"filter": f"language:ru,from_publication_date:{days_ago(365)}"}),
+        ("veri seti yayını", {"filter": f"type:dataset,from_publication_date:{days_ago(365)}"}),
+        ("ön baskı (preprint)", {"filter": f"type:preprint,from_publication_date:{days_ago(365)}"}),
+        ("DOI'siz yayın", {"filter": f"has_doi:false,from_publication_date:{days_ago(365)}"}),
+        ("geri çekilmiş yayın", {"filter": "is_retracted:true"}),
+    ]
+    for aciklama, p in durumlar:
+        try:
+            veri = client._get("works", {**p, "sample": 5, "seed": 3, "per_page": 5, "select": "id,authorships"})
+        except Exception as exc:
+            print(f"  uç durum atlandı ({aciklama}): {exc}")
+            continue
+        for w in veri.get("results", []):
+            yazar = next((a["author"] for a in (w.get("authorships") or []) if (a.get("author") or {}).get("id")), None)
+            if yazar:
+                secilen.append((yazar["id"].replace("https://openalex.org/", ""), f"{yazar.get('display_name') or ''} [{aciklama}]"))
+                break
+    # Çok üretken yazar: son 1 yılda en çok yayını olan
+    try:
+        veri = client._get("works", {"filter": f"from_publication_date:{days_ago(365)}", "group_by": "authorships.author.id"})
+        en = (veri.get("group_by") or [{}])[0]
+        if en.get("key"):
+            secilen.append((en["key"].replace("https://openalex.org/", ""), f"{en.get('key_display_name', '')} [çok üretken: {en.get('count')} yayın]"))
+    except Exception as exc:
+        print(f"  uç durum atlandı (çok üretken): {exc}")
+    return secilen
+
+
 def kontrol_et(test, aid: str, ad: str) -> dict:
     satir = {"author_id": aid, "ad": ad}
     t0 = time.time()
@@ -124,14 +175,21 @@ def main():
     ayrac = argparse.ArgumentParser(description="Sistemi çok sayıda akademisyen üzerinde sınar")
     ayrac.add_argument("--kurum", default="I54001450", help="OpenAlex kurum kimliği (varsayılan: Düzce Üniversitesi)")
     ayrac.add_argument("--sayi", type=int, default=40, help="kontrol edilecek akademisyen sayısı")
+    ayrac.add_argument("--tohum", type=int, default=7, help="dünya örneklemi için rastgelelik tohumu (farklı kişiler için değiştirin)")
+    ayrac.add_argument("--kapsam", choices=["kurum", "dunya"], default="kurum",
+                       help="kurum: tek kurumdan; dunya: tüm OpenAlex'ten rastgele + uç durumlar")
     arg = ayrac.parse_args()
 
     os.makedirs(KLASOR, exist_ok=True)
-    secilen = akademisyen_sec(arg.kurum, arg.sayi)
+    if arg.kapsam == "dunya":
+        secilen = dunyadan_sec(arg.sayi, arg.tohum) + uc_durumlar()
+    else:
+        secilen = akademisyen_sec(arg.kurum, arg.sayi)
     print(f"{len(secilen)} akademisyen seçildi. Kontrol başlıyor...\n")
     test = app.test_client()
     satirlar = []
     for i, (aid, ad) in enumerate(secilen, 1):
+        print(f"    ... {i}/{len(secilen)} {ad} ({aid}) başlıyor", flush=True)
         s = kontrol_et(test, aid, ad)
         satirlar.append(s)
         if "hata" in s:
@@ -141,7 +199,7 @@ def main():
                   f"(+{s.get('eklenen', 0)}) | çapraz {s.get('capraz_dogrulama')} | tekrar {s['tekrar_id'] + s['tekrar_doi'] + s['tekrar_baslik']}")
 
     alanlar = sorted({k for s in satirlar for k in s}, key=lambda k: list(satirlar[0]).index(k) if k in satirlar[0] else 99)
-    zaman = datetime.now().strftime("%Y%m%d_%H%M")
+    zaman = arg.kapsam + "_" + datetime.now().strftime("%Y%m%d_%H%M")
     with open(os.path.join(KLASOR, f"toplu_kontrol_{zaman}.csv"), "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=alanlar, delimiter=";")
         w.writeheader()
@@ -154,7 +212,7 @@ def main():
         v = [s[anahtar] for s in liste if s.get(anahtar) is not None]
         return round(statistics.mean(v), 3) if v else None
     ozet = {
-        "tarih": datetime.now().strftime("%Y-%m-%d %H:%M"), "kurum": arg.kurum,
+        "tarih": datetime.now().strftime("%Y-%m-%d %H:%M"), "kapsam": arg.kapsam, "kurum": arg.kurum if arg.kapsam == "kurum" else None,
         "akademisyen": len(satirlar), "hata": len(satirlar) - len(ok),
         "eseri_olan": len(eserli), "kaynakcasi_olan": len(kaynakli),
         "ortalama_sure_sn": ort("sure_sn", ok), "en_uzun_sure_sn": max((s["sure_sn"] for s in ok), default=None),

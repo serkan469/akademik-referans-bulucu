@@ -9,7 +9,9 @@ Akademik Referans Bulucu - Flask Uygulaması
 import glob
 import json
 import os
+import re
 import threading
+import traceback
 import webbrowser
 
 from flask import Flask, jsonify, render_template, request
@@ -56,6 +58,8 @@ def api_institutions():
     country = request.args.get("country", "").strip().upper()
     if not country:
         return jsonify({"error": "Ülke kodu gerekli"}), 400
+    if not re.fullmatch(r"[A-Z]{2}", country):
+        return jsonify({"error": "Geçersiz ülke kodu."}), 400
 
     if country not in _institutions_cache:
         try:
@@ -77,6 +81,12 @@ def api_search():
 
     if not name:
         return jsonify({"error": "Akademisyen adı boş olamaz."}), 400
+    if len(name) > 150:
+        return jsonify({"error": "Akademisyen adı çok uzun."}), 400
+    if country and not re.fullmatch(r"[A-Za-z]{2}", country):
+        return jsonify({"error": "Geçersiz ülke kodu."}), 400
+    if institution_id and not re.fullmatch(r"I?\d{3,12}", institution_id.upper().replace("HTTPS://OPENALEX.ORG/", "")):
+        return jsonify({"error": "Geçersiz kurum kimliği."}), 400
 
     try:
         authors = client.search_authors(name, institution_id=institution_id, country=country)
@@ -93,6 +103,9 @@ def api_references():
     author_id = request.args.get("author_id", "").strip()
     if not author_id:
         return jsonify({"error": "Yazar ID gerekli."}), 400
+    # Sadece OpenAlex yazar kimlikleri kabul edilir (ör. A5007768129 veya virgülle en fazla 10 tane)
+    if not re.fullmatch(r"(A?\d{4,12})(,A?\d{4,12}){0,9}", author_id.upper()):
+        return jsonify({"error": "Geçersiz yazar kimliği."}), 400
 
     try:
         days = int(request.args.get("days", "365"))
@@ -141,7 +154,7 @@ def api_references():
                 "doi": w.get("doi") or "",
                 "ref_count": birlesim["eser_ref"].get(wid, 0),
                 "ref_count_openalex": len(set(w.get("referenced_works") or [])),
-                "authors": [a.get("author", {}).get("display_name", "") for a in authors[:3]],
+                "authors": [((a.get("author") or {}).get("display_name") or "") for a in authors[:3]],
             })
 
         # 3) En çok kullanılan referanslar önce gelecek şekilde sırala.
@@ -177,6 +190,7 @@ def api_references():
                 "unique_refs": total_unique,
                 "shown_refs": len(references),
                 "capped": total_unique > MAX_REFERENCES,
+                "works_capped": len(works) >= 1000,  # yazarın dönemdeki yayınları 1000 ile sınırlı
                 "max_refs": MAX_REFERENCES,
             },
             "analysis": analiz_et(references),
@@ -189,6 +203,7 @@ def api_references():
 
     except Exception as exc:
         client.log_al()
+        traceback.print_exc()  # hatanın ayrıntısı sunucu penceresine yazılır
         return jsonify({"error": f"Referans alınamadı: {exc}"}), 502
 
 
