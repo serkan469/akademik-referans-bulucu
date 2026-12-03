@@ -248,6 +248,9 @@ def _open_browser(url: str) -> None:
 
 
 if __name__ == "__main__":
+    # Model dosyaları yoksa (ör. teslim klasöründen çalıştırılıyorsa) indirme linkinden indir
+    from yz_analiz import modelleri_indir
+    modelleri_indir()
     url = f"http://127.0.0.1:{PORT}"
     print("=" * 60)
     print(" Akademik Referans Bulucu çalışıyor")

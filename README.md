@@ -143,6 +143,27 @@ Mevcut sonuçlar (2.834 görülmemiş test yayını):
 
 Uygulama ayrıca her aramada modellerin tahminini OpenAlex'in kendi etiketiyle karşılaştırır (canlı doğrulama).
 
+## Ödev teslimi (YBS311 teslim kılavuzu)
+
+Teslim klasörünü kılavuza uygun oluşturmak için:
+
+```bash
+python teslim_hazirla.py --grup 11 --konu "ATIF ARAMA"
+```
+
+Bu komut proje klasörünün yanında `YBS311_11_ATIF ARAMA/` klasörünü ve içinde `Kod/`, `Kaynakça/`,
+`Veri-Analiz/`, `Görsel/` alt klasörlerini oluşturur. Word dosyası klasörle aynı adla (`YBS311_11_ATIF ARAMA.docx`)
+klasörün içine konur.
+
+**Yapay zekâ modelleri:** Kılavuz gereği yerel modeller teslim klasörüne konmaz. Model indirme linki:
+<https://github.com/serkan469/akademik-referans-bulucu/tree/main/model>. `model/` klasörü boşsa uygulama
+ilk açılışta modelleri bu adresten kendiliğinden indirir; böylece uygulama başka bir bilgisayarda da çalışır.
+
+**Atıf yardımcıları:** Her kaynakta "Metin içi" düğmesi kılavuzdaki biçimde atıf kopyalar
+(`(Akçay, 2015)`, `(Akçay & Başar, 2015)`, `(Akçay vd., 2015)`; sayfa numarası elle eklenir).
+Sağ paneldeki "Kaynakça PDF dosya adları" düğmesi, Kaynakça klasöründeki PDF'ler için `Soyad_Yıl` biçiminde
+ad listesi indirir.
+
 ## Kurulum ve çalıştırma
 
 Gereken tek şey **Python 3.9 veya üzeri**. Python yoksa <https://www.python.org/downloads/>
@@ -204,5 +225,6 @@ veri_kaynaklari.py   OpenAlex + Crossref + Semantic Scholar birleştirme
 templates/index.html Arayüz
 baslat.bat / .sh     Tek tıkla kurulum ve çalıştırma
 egit.bat, deney.bat  Model eğitimi ve ağ deneyleri (çift tıkla)
+teslim_hazirla.py    Kılavuza uygun teslim klasörünü oluşturur
 veri/                Ağ deneylerinin ölçüm dosyaları (CSV/JSON)
 ```

@@ -370,6 +370,36 @@ MODEL_KLASORU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model"
 _modeller = {}
 
 
+# Eğitilmiş modellerin indirme adresi. Teslim klasörüne model dosyaları konmaz (hocanın kuralı);
+# model/ klasörü boşsa uygulama ilk çalıştığında modelleri bu adresten indirir.
+MODEL_INDIRME_ADRESI = os.environ.get(
+    "MODEL_URL", "https://raw.githubusercontent.com/serkan469/akademik-referans-bulucu/main/model/")
+MODEL_DOSYALARI = ["ana_alan_modeli.json", "alan_modeli.json", "egitim_raporu.json"]
+
+
+def modelleri_indir(zorla: bool = False) -> list:
+    """Eksik model dosyalarını indirme adresinden indirir. İndirilen dosya adlarını döndürür."""
+    import urllib.request
+    os.makedirs(MODEL_KLASORU, exist_ok=True)
+    indirilen = []
+    for dosya in MODEL_DOSYALARI:
+        yol = os.path.join(MODEL_KLASORU, dosya)
+        if os.path.exists(yol) and not zorla:
+            continue
+        try:
+            print(f"Model indiriliyor: {dosya} ...", flush=True)
+            with urllib.request.urlopen(MODEL_INDIRME_ADRESI + dosya, timeout=60) as yanit:
+                veri = yanit.read()
+            json.loads(veri)  # bozuk/eksik indirme diske yazılmasın
+            with open(yol + ".tmp", "wb") as f:
+                f.write(veri)
+            os.replace(yol + ".tmp", yol)
+            indirilen.append(dosya)
+        except Exception as exc:
+            print(f"[UYARI] {dosya} indirilemedi ({exc}). Bilim alanı tahmini bu dosya olmadan kapalı kalır.")
+    return indirilen
+
+
 def model_yukle(dosya: str):
     """Modeli bir kez yükler; dosya yoksa None döner (uygulama yine çalışır)."""
     if dosya not in _modeller:

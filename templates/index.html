@@ -459,6 +459,7 @@ pre.cmd { background: var(--side); border: 1px solid var(--line); padding: 8px 1
         <button class="btn-line" style="flex:1" onclick="exportBib('bib')" data-i18n="exportBib">.bib olarak dışa aktar</button>
         <button class="btn-line" style="flex:1" onclick="exportBib('txt')" data-i18n="exportTxt">.txt olarak dışa aktar</button>
       </div>
+      <button class="btn-line" style="width:100%" onclick="exportPdfNames()" data-i18n="exportPdfNames" data-i18n-title="exportPdfNamesTitle">Kaynakça PDF dosya adları (.txt)</button>
       <p><button class="textlink" onclick="clearBib()" data-i18n="clearBib">Listeyi temizle</button></p>
     </div>
   </div></aside>
@@ -506,6 +507,8 @@ const I18N = {
     citeStyle: 'Alıntı biçimi', apa: 'APA 7. baskı', bibList: 'Kaynakça listem',
     bibEmpty: 'Henüz kaynak eklenmedi. Kaynak listesindeki "Kaynakça listesine ekle" düğmesini kullanın.',
     copyAll: 'Tümünü kopyala', exportBib: '.bib olarak dışa aktar', exportTxt: '.txt olarak dışa aktar', clearBib: 'Listeyi temizle', remove: 'Listeden çıkar',
+    inText: 'Metin içi', inTextTitle: 'Ödev metni için atıf: (Soyad, Yıl). Sayfa numarasını kendiniz ekleyin, ör. (Akçay, 2015: 23)',
+    exportPdfNames: 'Kaynakça PDF dosya adları (.txt)', exportPdfNamesTitle: 'Kaynakça klasöründeki PDF dosyaları için "Soyad_Yıl" biçiminde önerilen adlar',
     addToBib: 'Kaynakça listesine ekle', inBib: 'Listede ✓', copied: 'Kopyalandı', copiedN: '{n} kaynak panoya kopyalandı', addedN: '{n} kaynak listeye eklendi', bibCleared: 'Liste temizlendi',
     // durum mesajları
     errNoName: 'Lütfen bir akademisyen adı yazın.', errNotFound: 'Bu isimde akademisyen bulunamadı. Yazımı ya da filtreleri değiştirip yeniden deneyin.',
@@ -610,6 +613,8 @@ const I18N = {
     citeStyle: 'Citation style', apa: 'APA 7th edition', bibList: 'My bibliography',
     bibEmpty: 'No references added yet. Use the "Add to bibliography" button in the reference list.',
     copyAll: 'Copy all', exportBib: 'Export as .bib', exportTxt: 'Export as .txt', clearBib: 'Clear list', remove: 'Remove from list',
+    inText: 'In-text', inTextTitle: 'In-text citation: (Surname, Year). Add the page number yourself, e.g. (Akçay, 2015: 23)',
+    exportPdfNames: 'Reference PDF file names (.txt)', exportPdfNamesTitle: 'Suggested "Surname_Year" names for the PDF files in the reference folder',
     addToBib: 'Add to bibliography', inBib: 'In list ✓', copied: 'Copied', copiedN: '{n} references copied to clipboard', addedN: '{n} references added to the list', bibCleared: 'List cleared',
     errNoName: 'Please type an academic’s name.', errNotFound: 'No academic found with this name. Check the spelling or change the filters.',
     errServer: 'Could not reach the server: {m}', errRefs: 'Could not load references: {m}', errGeneric: 'Something went wrong.', errInst: 'Could not load institutions: {m}',
@@ -1286,6 +1291,36 @@ function citeIEEE(r, n, html) {
   if (r.doi) s += e(`, doi: ${doiBare(r.doi)}`);
   return s + '.';
 }
+// Hocanın kılavuzundaki metin içi atıf: (Akçay, 2015: 23) · (Akçay & Başar, 2015: 23) · (Akçay vd., 2015: 23)
+function citeInText(r, sayfa) {
+  const ln = realAuthors(r).map(a => nameParts(a).last);
+  const yr = r.year || t('noYear'), vd = lang === 'tr' ? 'vd.' : 'et al.';
+  let a = ln.length === 0 ? (r.title || '').split(' ').slice(0, 3).join(' ')
+    : ln.length >= 3 || truncated(r) ? `${ln[0]} ${vd}` : ln.length === 2 ? `${ln[0]} & ${ln[1]}` : ln[0];
+  return `(${a}, ${yr}${sayfa ? ': ' + sayfa : ''})`;
+}
+// Kaynakça klasöründeki PDF dosya adı: "Soyad_Yıl" (aynı yazar-yıl için a, b, c eklenir)
+function pdfNames(list) {
+  const base = r => {
+    const ln = realAuthors(r).map(a => nameParts(a).last);
+    const soy = ln.length >= 3 || truncated(r) ? ln[0] + ' vd' : ln.length === 2 ? `${ln[0]} & ${ln[1]}` : (ln[0] || (r.title || 'Kaynak').split(' ')[0]);
+    return `${soy}_${r.year || 'ty'}`.replace(/[\\/:*?"<>|]/g, '');
+  };
+  const say = {}, sira = {};
+  list.forEach(r => { const b = base(r); say[b] = (say[b] || 0) + 1; });
+  return list.map(r => {
+    const b = base(r);
+    if (say[b] === 1) return b;
+    sira[b] = (sira[b] || 0) + 1;
+    return b + 'abcdefghijklmnopqrstuvwxyz'[sira[b] - 1];
+  });
+}
+function exportPdfNames() {
+  if (!bib.length) return;
+  const list = orderedBib(), names = pdfNames(list);
+  const text = list.map((r, i) => `${names[i]}.pdf\t${citeAPA(r)}`).join('\n');
+  download((lang === 'tr' ? 'kaynakca_pdf_adlari' : 'bibliography_pdf_names') + '.txt', '\uFEFF' + text, 'text/plain;charset=utf-8');
+}
 function bibKey(r) {
   const first = nameParts(realAuthors(r)[0] || 'anon').last.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z]/g, '').toLowerCase() || 'anon';
   const word = ((r.title || '').normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[A-Za-z]{4,}/) || ['ref'])[0].toLowerCase();
@@ -1336,6 +1371,7 @@ function renderRefs() {
           <button class="btn-line" onclick="copyOne('${escHtml(r.id)}','apa',this)">APA 7</button>
           <button class="btn-line" onclick="copyOne('${escHtml(r.id)}','bibtex',this)">BibTeX</button>
           <button class="btn-line" onclick="copyOne('${escHtml(r.id)}','ieee',this)">IEEE</button>
+          <button class="btn-line" title="${t('inTextTitle')}" onclick="copyOne('${escHtml(r.id)}','intext',this)">${t('inText')}</button>
           <button class="btn-line ${inBib ? 'on' : ''}" onclick="toggleBib('${escHtml(r.id)}', this)">${inBib ? t('inBib') : t('addToBib')}</button>
         </div>
         ${similar.length ? `<details><summary>${t('similar', { n: similar.length })}</summary><ul>` +
@@ -1366,7 +1402,7 @@ function jumpTo(id) {
 }
 function copyOne(id, style, btn) {
   const r = refById[id] || bib.find(x => x.id === id);
-  const text = style === 'bibtex' ? citeBibTeX(r) : style === 'ieee' ? citeIEEE(r) : citeAPA(r);
+  const text = style === 'bibtex' ? citeBibTeX(r) : style === 'ieee' ? citeIEEE(r) : style === 'intext' ? citeInText(r) : citeAPA(r);
   copyText(text).then(() => flashOk(btn));
 }
 function clusterName(r) { const k = clusterOf(r); return k == null ? '' : `K${k + 1} (${analysis.topics.clusters[k].keywords.slice(0, 3).join(', ')})`; }
