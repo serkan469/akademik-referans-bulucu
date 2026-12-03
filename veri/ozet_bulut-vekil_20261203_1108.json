@@ -1,0 +1,434 @@
+{
+  "etiket": "bulut-vekil",
+  "tarih": "2026-12-03 11:08",
+  "sure_sn": 124,
+  "ortam": {
+    "isletim_sistemi": "Linux-6.18.44-fc-v1157-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "vekil": true,
+    "uzak_ip": "127.0.0.1",
+    "ip_surumu": "IPv4",
+    "tls_surumu": "TLSv1.3",
+    "http_surumu": "HTTP/1.1"
+  },
+  "toplam_istek": 508,
+  "tekrar": 20,
+  "ozet": [
+    {
+      "deney": "D1 Bağlantı",
+      "kosul": "Yeni bağlantı",
+      "n": 20,
+      "ortalama_ms": 1166.0,
+      "medyan_ms": 485.8,
+      "p95_ms": 5467.2,
+      "std_ms": 1638.2,
+      "ort_ttfb_ms": 860.8,
+      "ort_baglanti_kurulum_ms": 305.1,
+      "ort_aktarilan_kb": 0.72,
+      "ort_acilmis_kb": 1.56,
+      "verim_kb_s": 0.6
+    },
+    {
+      "deney": "D1 Bağlantı",
+      "kosul": "Açık bağlantı (keep-alive)",
+      "n": 20,
+      "ortalama_ms": 289.8,
+      "medyan_ms": 237.4,
+      "p95_ms": 513.6,
+      "std_ms": 184.1,
+      "ort_ttfb_ms": 289.8,
+      "ort_baglanti_kurulum_ms": 0.0,
+      "ort_aktarilan_kb": 0.72,
+      "ort_acilmis_kb": 1.56,
+      "verim_kb_s": 2.5
+    },
+    {
+      "deney": "D2 Sıkıştırma",
+      "kosul": "gzip",
+      "n": 20,
+      "ortalama_ms": 344.4,
+      "medyan_ms": 315.8,
+      "p95_ms": 513.5,
+      "std_ms": 145.8,
+      "ort_ttfb_ms": 327.1,
+      "ort_baglanti_kurulum_ms": 16.9,
+      "ort_aktarilan_kb": 6.27,
+      "ort_acilmis_kb": 21.55,
+      "verim_kb_s": 18.2
+    },
+    {
+      "deney": "D2 Sıkıştırma",
+      "kosul": "Sıkıştırmasız",
+      "n": 20,
+      "ortalama_ms": 318.5,
+      "medyan_ms": 307.3,
+      "p95_ms": 429.9,
+      "std_ms": 81.6,
+      "ort_ttfb_ms": 300.5,
+      "ort_baglanti_kurulum_ms": 0.0,
+      "ort_aktarilan_kb": 21.55,
+      "ort_acilmis_kb": 21.55,
+      "verim_kb_s": 67.6
+    },
+    {
+      "deney": "D3 Yanıt boyutu",
+      "kosul": "1 kayıt",
+      "n": 20,
+      "ortalama_ms": 135.7,
+      "medyan_ms": 118.8,
+      "p95_ms": 175.9,
+      "std_ms": 69.6,
+      "ort_ttfb_ms": 121.1,
+      "ort_baglanti_kurulum_ms": 14.5,
+      "ort_aktarilan_kb": 0.43,
+      "ort_acilmis_kb": 0.73,
+      "verim_kb_s": 3.1
+    },
+    {
+      "deney": "D3 Yanıt boyutu",
+      "kosul": "10 kayıt",
+      "n": 20,
+      "ortalama_ms": 163.4,
+      "medyan_ms": 152.5,
+      "p95_ms": 263.1,
+      "std_ms": 48.4,
+      "ort_ttfb_ms": 163.4,
+      "ort_baglanti_kurulum_ms": 0.0,
+      "ort_aktarilan_kb": 1.04,
+      "ort_acilmis_kb": 2.59,
+      "verim_kb_s": 6.4
+    },
+    {
+      "deney": "D3 Yanıt boyutu",
+      "kosul": "50 kayıt",
+      "n": 20,
+      "ortalama_ms": 203.8,
+      "medyan_ms": 191.9,
+      "p95_ms": 281.5,
+      "std_ms": 39.2,
+      "ort_ttfb_ms": 203.7,
+      "ort_baglanti_kurulum_ms": 0.0,
+      "ort_aktarilan_kb": 3.39,
+      "ort_acilmis_kb": 10.82,
+      "verim_kb_s": 16.6
+    },
+    {
+      "deney": "D3 Yanıt boyutu",
+      "kosul": "100 kayıt",
+      "n": 20,
+      "ortalama_ms": 271.4,
+      "medyan_ms": 259.5,
+      "p95_ms": 358.3,
+      "std_ms": 44.5,
+      "ort_ttfb_ms": 270.8,
+      "ort_baglanti_kurulum_ms": 0.0,
+      "ort_aktarilan_kb": 6.28,
+      "ort_acilmis_kb": 21.55,
+      "verim_kb_s": 23.1
+    },
+    {
+      "deney": "D3 Yanıt boyutu",
+      "kosul": "200 kayıt",
+      "n": 20,
+      "ortalama_ms": 432.5,
+      "medyan_ms": 431.6,
+      "p95_ms": 517.3,
+      "std_ms": 56.9,
+      "ort_ttfb_ms": 417.8,
+      "ort_baglanti_kurulum_ms": 0.0,
+      "ort_aktarilan_kb": 11.81,
+      "ort_acilmis_kb": 43.3,
+      "verim_kb_s": 27.3
+    },
+    {
+      "deney": "D4 Alan seçimi",
+      "kosul": "Tüm alanlar",
+      "n": 20,
+      "ortalama_ms": 593.4,
+      "medyan_ms": 523.7,
+      "p95_ms": 797.4,
+      "std_ms": 185.9,
+      "ort_ttfb_ms": 506.3,
+      "ort_baglanti_kurulum_ms": 14.6,
+      "ort_aktarilan_kb": 261.4,
+      "ort_acilmis_kb": 1773.1,
+      "verim_kb_s": 440.5
+    },
+    {
+      "deney": "D4 Alan seçimi",
+      "kosul": "Sadece gerekli alanlar",
+      "n": 20,
+      "ortalama_ms": 221.4,
+      "medyan_ms": 185.2,
+      "p95_ms": 380.5,
+      "std_ms": 94.1,
+      "ort_ttfb_ms": 221.3,
+      "ort_baglanti_kurulum_ms": 0.0,
+      "ort_aktarilan_kb": 3.39,
+      "ort_acilmis_kb": 10.82,
+      "verim_kb_s": 15.3
+    },
+    {
+      "deney": "D5 Paralellik",
+      "kosul": "1 iş parçacığı",
+      "n": 72,
+      "ortalama_ms": 189.3,
+      "medyan_ms": 168.7,
+      "p95_ms": 283.6,
+      "std_ms": 79.6,
+      "ort_ttfb_ms": 176.0,
+      "ort_baglanti_kurulum_ms": 13.2,
+      "ort_aktarilan_kb": 2.04,
+      "ort_acilmis_kb": 5.78,
+      "verim_kb_s": 10.8
+    },
+    {
+      "deney": "D5 Paralellik",
+      "kosul": "2 iş parçacığı",
+      "n": 72,
+      "ortalama_ms": 189.9,
+      "medyan_ms": 163.1,
+      "p95_ms": 439.8,
+      "std_ms": 92.4,
+      "ort_ttfb_ms": 165.1,
+      "ort_baglanti_kurulum_ms": 24.7,
+      "ort_aktarilan_kb": 2.04,
+      "ort_acilmis_kb": 5.78,
+      "verim_kb_s": 10.8
+    },
+    {
+      "deney": "D5 Paralellik",
+      "kosul": "4 iş parçacığı",
+      "n": 72,
+      "ortalama_ms": 212.7,
+      "medyan_ms": 161.2,
+      "p95_ms": 501.1,
+      "std_ms": 120.6,
+      "ort_ttfb_ms": 165.1,
+      "ort_baglanti_kurulum_ms": 47.0,
+      "ort_aktarilan_kb": 2.04,
+      "ort_acilmis_kb": 5.78,
+      "verim_kb_s": 9.6
+    },
+    {
+      "deney": "D5 Paralellik",
+      "kosul": "8 iş parçacığı",
+      "n": 72,
+      "ortalama_ms": 277.7,
+      "medyan_ms": 188.2,
+      "p95_ms": 523.1,
+      "std_ms": 154.3,
+      "ort_ttfb_ms": 175.8,
+      "ort_baglanti_kurulum_ms": 101.9,
+      "ort_aktarilan_kb": 2.04,
+      "ort_acilmis_kb": 5.78,
+      "verim_kb_s": 7.4
+    }
+  ],
+  "paralellik": [
+    {
+      "is_parcacigi": 1,
+      "tur": 1,
+      "istek": 24,
+      "toplam_sure_ms": 4612.7,
+      "hata_429": 0,
+      "diger_hata": 0
+    },
+    {
+      "is_parcacigi": 2,
+      "tur": 1,
+      "istek": 24,
+      "toplam_sure_ms": 2460.1,
+      "hata_429": 0,
+      "diger_hata": 0
+    },
+    {
+      "is_parcacigi": 4,
+      "tur": 1,
+      "istek": 24,
+      "toplam_sure_ms": 1418.8,
+      "hata_429": 0,
+      "diger_hata": 0
+    },
+    {
+      "is_parcacigi": 8,
+      "tur": 1,
+      "istek": 24,
+      "toplam_sure_ms": 922.7,
+      "hata_429": 0,
+      "diger_hata": 0
+    },
+    {
+      "is_parcacigi": 1,
+      "tur": 2,
+      "istek": 24,
+      "toplam_sure_ms": 4453.2,
+      "hata_429": 0,
+      "diger_hata": 0
+    },
+    {
+      "is_parcacigi": 2,
+      "tur": 2,
+      "istek": 24,
+      "toplam_sure_ms": 2072.8,
+      "hata_429": 0,
+      "diger_hata": 0
+    },
+    {
+      "is_parcacigi": 4,
+      "tur": 2,
+      "istek": 24,
+      "toplam_sure_ms": 1273.4,
+      "hata_429": 0,
+      "diger_hata": 0
+    },
+    {
+      "is_parcacigi": 8,
+      "tur": 2,
+      "istek": 24,
+      "toplam_sure_ms": 887.1,
+      "hata_429": 0,
+      "diger_hata": 0
+    },
+    {
+      "is_parcacigi": 1,
+      "tur": 3,
+      "istek": 24,
+      "toplam_sure_ms": 4590.8,
+      "hata_429": 0,
+      "diger_hata": 0
+    },
+    {
+      "is_parcacigi": 2,
+      "tur": 3,
+      "istek": 24,
+      "toplam_sure_ms": 2431.5,
+      "hata_429": 0,
+      "diger_hata": 0
+    },
+    {
+      "is_parcacigi": 4,
+      "tur": 3,
+      "istek": 24,
+      "toplam_sure_ms": 1364.6,
+      "hata_429": 0,
+      "diger_hata": 0
+    },
+    {
+      "is_parcacigi": 8,
+      "tur": 3,
+      "istek": 24,
+      "toplam_sure_ms": 1027.0,
+      "hata_429": 0,
+      "diger_hata": 0
+    }
+  ],
+  "model": {
+    "algoritma": "Çoklu doğrusal regresyon (en küçük kareler) + sağlam z-skoru ile anomali tespiti",
+    "ozellikler": [
+      "sabit",
+      "aktarilan_kb",
+      "yeni_baglanti",
+      "acilmis_kb"
+    ],
+    "katsayilar": [
+      191.5304,
+      6.4448,
+      455.5999,
+      -0.729
+    ],
+    "artik_medyan": -35.027,
+    "artik_mad": 30.916,
+    "z_esigi": 3.5,
+    "egitim_n": 406,
+    "test_n": 102,
+    "r2": 0.168,
+    "mae_ms": 128.5,
+    "taban_mae_ms": 182.7,
+    "anomali_sayisi": 42,
+    "anomali_orani": 0.0827,
+    "anomaliler": [
+      {
+        "deney": "D1 Bağlantı",
+        "kosul": "Yeni bağlantı",
+        "tekrar": 20,
+        "gercek_ms": 5721.08,
+        "beklenen_ms": 650.5,
+        "z": 111.4
+      },
+      {
+        "deney": "D1 Bağlantı",
+        "kosul": "Yeni bağlantı",
+        "tekrar": 17,
+        "gercek_ms": 5453.85,
+        "beklenen_ms": 650.5,
+        "z": 105.6
+      },
+      {
+        "deney": "D1 Bağlantı",
+        "kosul": "Yeni bağlantı",
+        "tekrar": 19,
+        "gercek_ms": 3204.22,
+        "beklenen_ms": 650.4,
+        "z": 56.5
+      },
+      {
+        "deney": "D1 Bağlantı",
+        "kosul": "Açık bağlantı (keep-alive)",
+        "tekrar": 10,
+        "gercek_ms": 971.97,
+        "beklenen_ms": 195.0,
+        "z": 17.7
+      },
+      {
+        "deney": "D1 Bağlantı",
+        "kosul": "Yeni bağlantı",
+        "tekrar": 18,
+        "gercek_ms": 1303.66,
+        "beklenen_ms": 650.6,
+        "z": 15.0
+      },
+      {
+        "deney": "D4 Alan seçimi",
+        "kosul": "Sadece gerekli alanlar",
+        "tekrar": 12,
+        "gercek_ms": 550.07,
+        "beklenen_ms": 206.3,
+        "z": 8.3
+      },
+      {
+        "deney": "D3 Yanıt boyutu",
+        "kosul": "200 kayıt",
+        "tekrar": 6,
+        "gercek_ms": 555.42,
+        "beklenen_ms": 234.5,
+        "z": 7.8
+      },
+      {
+        "deney": "D1 Bağlantı",
+        "kosul": "Açık bağlantı (keep-alive)",
+        "tekrar": 5,
+        "gercek_ms": 489.48,
+        "beklenen_ms": 195.8,
+        "z": 7.2
+      },
+      {
+        "deney": "D3 Yanıt boyutu",
+        "kosul": "200 kayıt",
+        "tekrar": 5,
+        "gercek_ms": 515.27,
+        "beklenen_ms": 233.9,
+        "z": 6.9
+      },
+      {
+        "deney": "D2 Sıkıştırma",
+        "kosul": "gzip",
+        "tekrar": 14,
+        "gercek_ms": 493.63,
+        "beklenen_ms": 218.3,
+        "z": 6.8
+      }
+    ],
+    "tarih": "2026-12-03 11:08"
+  }
+}

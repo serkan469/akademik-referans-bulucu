@@ -139,7 +139,7 @@ def _ortalama(vektorler: list) -> dict:
 #  3) K-MEANS KÜMELEME (kosinüs benzerliği ile, "küresel k-means")            #
 # --------------------------------------------------------------------------- #
 def kmeans(vektorler: list, k: int, tekrar: int = 25, tohum: int = TOHUM) -> list:
-    """Her vektörün ait olduğu küme numarasını içeren liste döndürür."""
+    """(atama, amaç) döndürür: atama = her vektörün küme numarası, amaç = merkezlere toplam benzerlik."""
     rnd = random.Random(tohum)
     n = len(vektorler)
 
@@ -374,7 +374,7 @@ _modeller = {}
 # model/ klasörü boşsa uygulama ilk çalıştığında modelleri bu adresten indirir.
 MODEL_INDIRME_ADRESI = os.environ.get(
     "MODEL_URL", "https://raw.githubusercontent.com/serkan469/akademik-referans-bulucu/main/model/")
-MODEL_DOSYALARI = ["ana_alan_modeli.json", "alan_modeli.json", "egitim_raporu.json"]
+MODEL_DOSYALARI = ["ana_alan_modeli.json", "alan_modeli.json", "egitim_raporu.json", "ag_modeli.json"]
 
 
 def modelleri_indir(zorla: bool = False) -> list:
@@ -396,7 +396,7 @@ def modelleri_indir(zorla: bool = False) -> list:
             os.replace(yol + ".tmp", yol)
             indirilen.append(dosya)
         except Exception as exc:
-            print(f"[UYARI] {dosya} indirilemedi ({exc}). Bilim alanı tahmini bu dosya olmadan kapalı kalır.")
+            print(f"[UYARI] {dosya} indirilemedi ({exc}). Bu dosyaya bağlı özellik (bilim alanı tahmini ya da ağ anomali tespiti) kapalı kalır.")
     return indirilen
 
 

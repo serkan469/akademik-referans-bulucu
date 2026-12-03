@@ -4,6 +4,7 @@ Akademisyenlerin son 1 yılda kullandığı referansları getirir.
 """
 import gzip
 import json
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -25,6 +26,10 @@ def _kisa(metin: str, n: int) -> str:
 def clean_id(value: str) -> str:
     """'https://openalex.org/A123' -> 'A123'"""
     return (value or "").replace(OPENALEX_PREFIX, "").strip()
+
+
+class KotaDoldu(Exception):
+    """OpenAlex günlük istek kotası bitti."""
 
 
 class OpenAlexClient:
@@ -112,6 +117,15 @@ class OpenAlexClient:
                 })
                 if resp.status_code == 404 and bulunamazsa_none:
                     return None
+                # Günlük kota bittiyse (OpenAlex: anahtarsız 1000 kredi/gün) beklemenin anlamı yok
+                if (resp.status_code == 429 and "openalex" in url
+                        and resp.headers.get("X-RateLimit-Remaining", "").strip() in ("0", "0.0")):
+                    raise KotaDoldu(
+                        "OpenAlex günlük kullanım kotası doldu (anahtarsız kullanımda günde 1000 istek). "
+                        "Kota OpenAlex'in bildirdiği süre sonunda yenilenir"
+                        + (f" (yaklaşık {int(resp.headers.get('X-RateLimit-Reset', '0') or 0) // 3600} saat)"
+                           if (resp.headers.get("X-RateLimit-Reset") or "").isdigit() else "")
+                        + ". Daha yüksek kota için OPENALEX_API_KEY ortam değişkenine ücretsiz bir API anahtarı yazılabilir.")
                 # 429 = çok fazla istek, 5xx = sunucu hatası -> bekleyip tekrar dene
                 if resp.status_code == 429 or resp.status_code >= 500:
                     wait = float(resp.headers.get("Retry-After", 1 + attempt * 2))
@@ -158,6 +172,8 @@ class OpenAlexClient:
                 return []
             orta = len(liste) // 2
             return self._parcali_sorgu(liste[:orta], parametre) + self._parcali_sorgu(liste[orta:], parametre)
+        except KotaDoldu:
+            raise  # kota bittiyse sessizce eksik sonuç döndürmek yerine kullanıcıya bildirilir
         except Exception as exc:
             print(f"[UYARI] Toplu sorgu başarısız ({len(liste)} kayıt): {exc}")
             return []
@@ -207,13 +223,19 @@ class OpenAlexClient:
         if country:
             filters.append(f"affiliations.institution.country_code:{country.upper()}")
         if institution_id:
-            filters.append(f"affiliations.institution.id:{clean_id(institution_id)}")
+            kurumlar = "|".join(clean_id(i) for i in institution_id.split("|") if i.strip())
+            filters.append(f"affiliations.institution.id:{kurumlar}")
 
         params = {
             "search": name,
             "per_page": 50,
             "select": "id,display_name,works_count,cited_by_count,last_known_institutions,orcid",
         }
+        orcid = orcid_bul(name)
+        if orcid:
+            # ORCID girildiyse isim araması yerine doğrudan ORCID filtresi kullanılır
+            del params["search"]
+            filters.append(f"orcid:https://orcid.org/{orcid}")
         if filters:
             params["filter"] = ",".join(filters)
 
@@ -325,6 +347,34 @@ class OpenAlexClient:
                                                     "per_page": chunk_size, "select": secim}):
             by_id[clean_id(w.get("id"))] = w
 
+        # Toplu filtre bazen OpenAlex'e yeni eklenmiş kayıtları döndürmüyor (dizin gecikmesi).
+        # Dönmeyen kayıtlar tek tek /works/<id> ile istenir; böylece sayılan her kaynak listede de görünür.
+        eksik = [w for w in dict.fromkeys(clean) if w not in by_id][:100]
+        if eksik:
+            kayit = getattr(self._yerel, "kayit", None)
+            parametre = {"select": secim}
+            if self.mailto:
+                parametre["mailto"] = self.mailto
+            if self.api_key:
+                parametre["api_key"] = self.api_key
+
+            def tek_getir(wid):
+                self._yerel.kayit = kayit  # paralel iş parçacığı da aynı ağ kaydına yazsın
+                try:
+                    return wid, self.istek(f"{self.base_url}/works/{wid}", parametre, "works",
+                                           "tek kayıt (toplu sorguda dönmedi)", bulunamazsa_none=True)
+                except KotaDoldu:
+                    raise
+                except Exception:
+                    return wid, None
+            with ThreadPoolExecutor(max_workers=4) as havuz:
+                for wid, w in havuz.map(tek_getir, eksik):
+                    if w and w.get("id"):
+                        # OpenAlex birleştirilmiş bir kaydı yeni kimliğe yönlendirebilir; kaynak, sayımda
+                        # kullanılan (istenen) kimlikle eşleşsin diye kimlik korunur
+                        by_id[wid] = {**w, "id": wid}
+            self._yerel.kayit = kayit
+
         return [self._format_reference(by_id[w]) for w in clean if w in by_id]
 
     def _format_reference(self, raw: dict) -> dict:
@@ -375,6 +425,25 @@ class OpenAlexClient:
 # ------------------------------------------------------------------ #
 #  Yardımcı: N gün önceki tarih                                      #
 # ------------------------------------------------------------------ #
+ORCID_DESENI = re.compile(r"(?:https?://)?(?:www\.)?(?:orcid\.org/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dXx])\s*$")
+
+
+def orcid_bul(metin: str) -> str:
+    """Metin bir ORCID numarasıysa (0000-0002-1114-825X ya da https://orcid.org/... biçiminde)
+    numarayı büyük harfle döndürür, değilse boş metin. Son hane ISO 7064 ile denetlenir."""
+    m = ORCID_DESENI.match((metin or "").strip())
+    if not m:
+        return ""
+    numara = m.group(1).upper()
+    rakamlar = numara.replace("-", "")
+    toplam = 0
+    for c in rakamlar[:-1]:
+        toplam = (toplam + int(c)) * 2
+    kontrol = (12 - toplam % 11) % 11
+    beklenen = "X" if kontrol == 10 else str(kontrol)
+    return numara if rakamlar[-1] == beklenen else ""
+
+
 def days_ago(days: int = 365) -> str:
     return (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
 

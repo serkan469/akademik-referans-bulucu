@@ -305,7 +305,9 @@ def main():
         json.dump(sonuc, f, ensure_ascii=False, indent=2)
     os.makedirs(os.path.dirname(MODEL_YOLU), exist_ok=True)
     with open(MODEL_YOLU, "w", encoding="utf-8") as f:
-        json.dump({k: v for k, v in model.items() if k != "anomaliler"}, f, ensure_ascii=False, indent=2)
+        json.dump({**{k: v for k, v in model.items() if k != "anomaliler"},
+                   "etiket": etiket, "vekil": sonuc["ortam"]["vekil"], "veri": f"olcumler_{ad}.csv"},
+                  f, ensure_ascii=False, indent=2)
 
     print(f"\nTamamlandı: {len(d.satirlar)} istek, {sure:.0f} saniye.")
     if sonuc["ortam"]["vekil"]:

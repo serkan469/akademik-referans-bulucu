@@ -16,7 +16,7 @@ import webbrowser
 
 from flask import Flask, jsonify, render_template, request
 
-from openalex_client import OpenAlexClient, days_ago
+from openalex_client import KotaDoldu, OpenAlexClient, days_ago
 from yz_analiz import analiz_et
 from ag_olcum import ag_testi, trafik_ozeti
 from veri_kaynaklari import birlestir, dogrulanamayanlari_coz, tekrarlari_birlestir
@@ -64,6 +64,8 @@ def api_institutions():
     if country not in _institutions_cache:
         try:
             _institutions_cache[country] = client.get_institutions_by_country(country)
+        except KotaDoldu as exc:
+            return jsonify({"error": str(exc)}), 429
         except Exception as exc:
             return jsonify({"error": f"Kurum listesi alınamadı: {exc}"}), 502
 
@@ -85,12 +87,16 @@ def api_search():
         return jsonify({"error": "Akademisyen adı çok uzun."}), 400
     if country and not re.fullmatch(r"[A-Za-z]{2}", country):
         return jsonify({"error": "Geçersiz ülke kodu."}), 400
-    if institution_id and not re.fullmatch(r"I?\d{3,12}", institution_id.upper().replace("HTTPS://OPENALEX.ORG/", "")):
+    # Tek kurum ya da şehir seçildiğinde o şehirdeki kurumlar: "I1|I2|..." (en fazla 50)
+    if institution_id and not re.fullmatch(r"I?\d{3,12}(\|I?\d{3,12}){0,49}",
+                                           institution_id.upper().replace("HTTPS://OPENALEX.ORG/", "")):
         return jsonify({"error": "Geçersiz kurum kimliği."}), 400
 
     try:
         authors = client.search_authors(name, institution_id=institution_id, country=country)
         return jsonify({"authors": authors, "count": len(authors)})
+    except KotaDoldu as exc:
+        return jsonify({"error": str(exc)}), 429
     except Exception as exc:
         return jsonify({"error": f"OpenAlex erişim hatası: {exc}"}), 502
 
@@ -205,6 +211,9 @@ def api_references():
             "days": days,
         })
 
+    except KotaDoldu as exc:
+        client.log_al()
+        return jsonify({"error": str(exc)}), 429
     except Exception as exc:
         client.log_al()
         traceback.print_exc()  # hatanın ayrıntısı sunucu penceresine yazılır

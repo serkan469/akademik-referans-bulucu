@@ -5,7 +5,7 @@ OpenAlex API'ye yapılan bir HTTPS isteğini aşama aşama ölçer ve sonuçlar�
 OSI katmanlarıyla eşleştirir. Sadece Python'un kendi kütüphanelerini kullanır.
 
 Bir HTTPS isteğinin aşamaları:
-  1. DNS çözümleme   (Ağ katmanı yardımcısı)  : api.openalex.org -> IP adresi
+  1. DNS çözümleme   (Uygulama katmanı protokolü; Ağ katmanındaki IP adresini bulur): api.openalex.org -> IP
   2. TCP bağlantısı  (Taşıma katmanı)          : 3'lü el sıkışma (SYN, SYN-ACK, ACK)
   3. TLS el sıkışma  (Sunum/Oturum katmanı)    : şifreli oturumun kurulması
   4. TTFB            (Uygulama katmanı)        : HTTP isteği gönderildikten ilk bayt gelene kadar
@@ -168,8 +168,9 @@ def osi_tablosu(olcum: dict) -> list:
     oran = olcum["aktarilan_bayt"] / olcum["acilmis_bayt"] if olcum["acilmis_bayt"] else 1
     vekil = " (vekil sunucu üzerinden)" if olcum.get("vekil") else ""
     return [
-        {"katman": "7 - Uygulama", "protokol": f"{olcum['http_surumu']} GET, JSON",
-         "olcum": f"Durum kodu {olcum['durum']}; ilk bayta kadar geçen süre (TTFB) {olcum['ttfb_ms']:.0f} ms"},
+        {"katman": "7 - Uygulama", "protokol": f"{olcum['http_surumu']} GET, JSON; DNS (ad çözümleme)",
+         "olcum": f"Durum kodu {olcum['durum']}; ilk bayta kadar geçen süre (TTFB) {olcum['ttfb_ms']:.0f} ms; "
+                  f"DNS çözümleme {olcum['dns_ms']:.0f} ms{vekil}"},
         {"katman": "6 - Sunum", "protokol": f"{olcum.get('tls_surumu') or 'TLS'} şifreleme, {olcum['icerik_kodlama']} sıkıştırma, UTF-8",
          "olcum": f"{_sayi(olcum['aktarilan_bayt'])} bayt aktarıldı, açılınca {_sayi(olcum['acilmis_bayt'])} bayt "
                   f"(sıkıştırma oranı %{(1 - oran) * 100:.0f})"},
@@ -178,8 +179,8 @@ def osi_tablosu(olcum: dict) -> list:
                   + ("yeni bağlantı açıldı" if olcum["yeni_baglanti"] else f"açık bağlantı kullanıldı ({olcum['baglantidaki_istek_no']}. istek)")},
         {"katman": "4 - Taşıma", "protokol": f"TCP, hedef port {PORT}",
          "olcum": f"TCP 3'lü el sıkışma {olcum['tcp_ms']:.0f} ms{vekil}; gövdenin indirilmesi {olcum['indirme_ms']:.0f} ms"},
-        {"katman": "3 - Ağ", "protokol": f"{olcum.get('ip_surumu', 'IP')}, DNS",
-         "olcum": f"DNS çözümleme {olcum['dns_ms']:.0f} ms; bağlanılan adres {olcum.get('uzak_ip', '?')}{vekil}"},
+        {"katman": "3 - Ağ", "protokol": f"{olcum.get('ip_surumu', 'IP')} adresleme ve yönlendirme",
+         "olcum": f"Bağlanılan adres {olcum.get('uzak_ip', '?')}{vekil} (DNS'in döndürdüğü adres)"},
         {"katman": "2-1 - Veri bağlantı / Fiziksel", "protokol": "Ethernet / Wi-Fi",
          "olcum": "Yazılım tarafından doğrudan ölçülemez; yukarıdaki sürelerin içinde yer alır"},
     ]
@@ -231,20 +232,44 @@ def ag_modeli():
         return json.load(f)
 
 
+OPENALEX_ETIKETLERI = {"works", "authors", "institutions"}
+
+
 def trafik_ozeti(kayit: list) -> dict:
     """OpenAlexClient'ın tuttuğu istek kaydını özetler; deney.py ile eğitilen model varsa
-    her isteğin beklenen süresini hesaplar ve beklenenden çok yavaş olanları işaretler."""
+    OpenAlex isteklerinin beklenen süresini hesaplar ve beklenenden çok yavaş olanları işaretler.
+
+    Model, bir isteğin süresinin veri miktarıyla nasıl arttığını (eğim katsayıları) deneylerden öğrenir.
+    Ağın genel hızı ise kullanıcıdan kullanıcıya değiştiği için (ev Wi-Fi, okul, mobil) artıkların
+    ortası ve yayılımı, en az 8 başarılı OpenAlex isteği varsa bu aramanın kendi isteklerinden
+    hesaplanır (kalibrasyon). Böylece farklı bir ağda bütün istekler "yavaş" görünmez; yalnızca
+    aynı aramadaki benzer isteklere göre belirgin şekilde yavaş olanlar işaretlenir."""
     if not kayit:
         return None
     model = ag_modeli()
-    for i, k in enumerate(kayit):
+    kalibrasyon = None
+    for k in kayit:
         k["anormal"] = False
-        if model and k.get("durum") == 200:
+    if model:
+        def beklenen(k):
             # Uygulama bağlantıyı açık tutar (requests.Session), bu yüzden yeni_baglanti = 0
             x = [1.0, k["aktarilan_bayt"] / 1024, 0.0, k["acilmis_bayt"] / 1024]
-            beklenen = sum(b * v for b, v in zip(model["katsayilar"], x))
-            z = 0.6745 * ((k["toplam_ms"] - beklenen) - model["artik_medyan"]) / (model["artik_mad"] or 1)
-            k["beklenen_ms"] = round(beklenen, 1)
+            return sum(b * v for b, v in zip(model["katsayilar"], x))
+        uygun = [k for k in kayit if k.get("durum") == 200 and k.get("endpoint") in OPENALEX_ETIKETLERI]
+        artik = sorted(k["toplam_ms"] - beklenen(k) for k in uygun)
+        if len(artik) >= 8:
+            med = artik[len(artik) // 2]
+            mad = sorted(abs(a - med) for a in artik)[len(artik) // 2]
+            # Yayılım, modelin deneylerde gördüğünden küçük alınmaz (az ve çok benzer istekte aşırı hassaslık olmasın)
+            mad = max(mad, model["artik_mad"] or 1.0)
+            kalibrasyon = "arama"
+        else:
+            med, mad = model["artik_medyan"], model["artik_mad"] or 1.0
+            kalibrasyon = "model"
+        for k in uygun:
+            b = beklenen(k)
+            z = 0.6745 * ((k["toplam_ms"] - b) - med) / mad
+            k["beklenen_ms"] = round(b + med, 1)
             k["anormal"] = z > model["z_esigi"]
     sureler = [k["toplam_ms"] for k in kayit]
     akt = sum(k["aktarilan_bayt"] for k in kayit)
@@ -261,6 +286,8 @@ def trafik_ozeti(kayit: list) -> dict:
         "yeniden_deneme": sum(1 for k in kayit if k.get("deneme", 1) > 1),
         "anormal_sayisi": sum(1 for k in kayit if k["anormal"]),
         "model_var": model is not None,
+        "model_kalibrasyon": kalibrasyon,
+        "model_etiket": (model or {}).get("etiket"),
         "istekler": kayit[:200],
     }
 

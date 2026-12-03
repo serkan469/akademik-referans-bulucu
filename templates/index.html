@@ -459,6 +459,7 @@ pre.cmd { background: var(--side); border: 1px solid var(--line); padding: 8px 1
         <button class="btn-line" style="flex:1" onclick="exportBib('bib')" data-i18n="exportBib">.bib olarak dışa aktar</button>
         <button class="btn-line" style="flex:1" onclick="exportBib('txt')" data-i18n="exportTxt">.txt olarak dışa aktar</button>
       </div>
+      <button class="btn-line" style="width:100%" onclick="exportBib('csv')" data-i18n="exportCsv">.csv olarak dışa aktar (Excel)</button>
       <button class="btn-line" style="width:100%" onclick="exportPdfNames()" data-i18n="exportPdfNames" data-i18n-title="exportPdfNamesTitle">Kaynakça PDF dosya adları (.txt)</button>
       <p><button class="textlink" onclick="clearBib()" data-i18n="clearBib">Listeyi temizle</button></p>
     </div>
@@ -474,7 +475,7 @@ pre.cmd { background: var(--side); border: 1px solid var(--line); padding: 8px 1
 // =====================================================================
 const I18N = {
   tr: {
-    appTitle: 'Akademik Referans Dizini', search: 'Ara', searchPh: 'Akademisyen adı yazın (örn. Remzi Başar)',
+    appTitle: 'Akademik Referans Dizini', search: 'Ara', searchPh: 'Akademisyen adı ya da ORCID (örn. Remzi Başar, 0000-0002-1114-825X)',
     viewRefs: 'Kaynak analizi', viewNet: 'Ağ analizi',
     gSearch: 'Arama seçenekleri', period: 'Dönem', p90: 'Son 3 ay', p180: 'Son 6 ay', p365: 'Son 1 yıl', p730: 'Son 2 yıl', p1825: 'Son 5 yıl', p3650: 'Son 10 yıl',
     dataSources: 'Veri kaynakları', backup: '(yedek)',
@@ -506,7 +507,7 @@ const I18N = {
     startTest: 'Testi başlat', retest: 'Testi tekrarla', measuring: 'Ölçülüyor…', sending10: '10 istek gönderiliyor…', experiments: 'Ağ deneyleri',
     citeStyle: 'Alıntı biçimi', apa: 'APA 7. baskı', bibList: 'Kaynakça listem',
     bibEmpty: 'Henüz kaynak eklenmedi. Kaynak listesindeki "Kaynakça listesine ekle" düğmesini kullanın.',
-    copyAll: 'Tümünü kopyala', exportBib: '.bib olarak dışa aktar', exportTxt: '.txt olarak dışa aktar', clearBib: 'Listeyi temizle', remove: 'Listeden çıkar',
+    copyAll: 'Tümünü kopyala', exportBib: '.bib olarak dışa aktar', exportTxt: '.txt olarak dışa aktar', exportCsv: '.csv olarak dışa aktar (Excel)', clearBib: 'Listeyi temizle', remove: 'Listeden çıkar',
     inText: 'Metin içi', inTextTitle: 'Ödev metni için atıf: (Soyad, Yıl). Sayfa numarasını kendiniz ekleyin, ör. (Akçay, 2015: 23)',
     exportPdfNames: 'Kaynakça PDF dosya adları (.txt)', exportPdfNamesTitle: 'Kaynakça klasöründeki PDF dosyaları için "Soyad_Yıl" biçiminde önerilen adlar',
     addToBib: 'Kaynakça listesine ekle', inBib: 'Listede ✓', copied: 'Kopyalandı', copiedN: '{n} kaynak panoya kopyalandı', addedN: '{n} kaynak listeye eklendi', bibCleared: 'Liste temizlendi',
@@ -556,19 +557,19 @@ const I18N = {
     // ağ
     nReq: 'HTTP isteği', nTotal: 'toplam ağ süresi', nAvg: 'ortalama istek süresi', nKb: 'aktarılan veri (açılınca {kb})', nAnom: 'anormal yavaş istek (YZ)',
     nSlow: 'En yavaş istek {ms}. gzip sıkıştırması aktarılan veriyi {p} azalttı. ', nErr: '{n} istek hata döndü (429/5xx), {r} tanesi tekrar denendi. ', nNoErr: 'Hata veya tekrar deneme olmadı. ',
-    nModel: 'Beklenen süreler, deney.py ile eğitilen yanıt süresi modelinden gelir; beklenenden çok yavaş istekler işaretlenir.', nNoModel: 'Anormal istek tespiti için önce deney.py (deney.bat) çalıştırılıp yanıt süresi modeli eğitilmelidir.',
+    nModel: 'Beklenen süreler deney.py ile eğitilen yanıt süresi modelinden gelir (yalnızca OpenAlex istekleri). Ağın genel hızı bu aramanın kendi isteklerine göre ayarlanır; benzerlerine göre belirgin şekilde yavaş istekler işaretlenir.', nNoModel: 'Ağ modeli dosyası (model/ag_modeli.json) bulunamadı. Uygulama ilk açılışta indirir; isterseniz deney.bat ile kendi ağınızda yeniden eğitebilirsiniz.',
     anomalous: 'anormal',
     phDns: 'DNS çözümleme', phTcp: 'TCP bağlantısı', phTun: 'Vekil tüneli', phTls: 'TLS el sıkışma', phTtfb: 'İlk bayt (TTFB)', phDl: 'İndirme', phTotal: 'Toplam',
     proxyWarn: 'Bu bilgisayarda bir vekil sunucu (proxy) tanımlı. DNS ve TCP süreleri vekil sunucuya aittir.', phasesTitle: 'Bir isteğin aşamaları ({n} ölçümün ortalaması)',
     newConn: 'Yeni bağlantı', keepAlive: 'Açık bağlantı (keep-alive)', stage: 'Aşama', speedup: 'Bağlantıyı açık tutmak bir isteği {x} kat hızlandırdı: DNS, TCP ve TLS adımları her istekte tekrarlanmıyor.',
     osiTitle: 'OSI katmanlarına göre ölçüm', layer: 'Katman', protocol: 'Protokol', measure: 'Ölçüm',
     osi7: '7 - Uygulama', osi6: '6 - Sunum', osi5: '5 - Oturum', osi4: '4 - Taşıma', osi3: '3 - Ağ', osi21: '2-1 - Veri bağlantı / Fiziksel',
-    osi7m: 'Durum kodu {s}; ilk bayta kadar geçen süre (TTFB) {t}', osi6p: '{tls} şifreleme, {enc} sıkıştırma, UTF-8', osi6m: '{a} bayt aktarıldı, açılınca {b} bayt (sıkıştırma oranı {p})',
+    osi7m: 'Durum kodu {s}; ilk bayta kadar geçen süre (TTFB) {t}; DNS çözümleme {d}{v}', osi7p: 'GET, JSON; DNS (ad çözümleme)', osi3p: 'adresleme ve yönlendirme', osi6p: '{tls} şifreleme, {enc} sıkıştırma, UTF-8', osi6m: '{a} bayt aktarıldı, açılınca {b} bayt (sıkıştırma oranı {p})',
     osi5p: 'TLS oturumu, HTTP keep-alive', osi5m: 'TLS el sıkışma {t}; yeni bağlantı açıldı', osi4p: 'TCP, hedef port 443', osi4m: "TCP 3'lü el sıkışma {t}{v}; gövdenin indirilmesi {d}",
-    osi3m: 'DNS çözümleme {t}; bağlanılan adres {ip}{v}', osi21m: 'Yazılım tarafından doğrudan ölçülemez; yukarıdaki sürelerin içinde yer alır', viaProxy: ' (vekil sunucu üzerinden)',
+    osi3m: 'Bağlanılan adres {ip}{v} (DNS\'in döndürdüğü adres)', osi21m: 'Yazılım tarafından doğrudan ölçülemez; yukarıdaki sürelerin içinde yer alır', viaProxy: ' (vekil sunucu üzerinden)',
     connInfo: 'Bağlantı bilgisi: {h}, {tls} ({c}), {ipv} {ip}:{port}, yerel port {lp}.', netFail: 'Ağ testi yapılamadı: {m}',
     noExp: 'Henüz deney sonucu yok. Deneyleri başlatmak için proje klasöründeki <b>deney.bat</b> dosyasına çift tıklayın ya da komut satırında şunu çalıştırın:',
-    noExpNote: "Yaklaşık 350 istek gönderilir ve birkaç dakika sürer. Farklı ağlarda (ev Wi-Fi, okul ağı, telefon hotspot'u) farklı etiketlerle çalıştırıp sonuçları karşılaştırabilirsiniz. Bittiğinde bu sayfayı yenileyin.",
+    noExpNote: "Yaklaşık 510 istek gönderilir ve birkaç dakika sürer. Farklı ağlarda (ev Wi-Fi, okul ağı, telefon hotspot'u) farklı etiketlerle çalıştırıp sonuçları karşılaştırabilirsiniz. Bittiğinde bu sayfayı yenileyin.",
     runInfo: '{os} · Python {py} · {h}, {tls}, {ipv} · {r} tekrar · {s} sn sürdü', runProxy: 'Bu ölçümler bir vekil sunucu üzerinden yapılmış; rapor için kendi bilgisayarınızda vekilsiz ölçüm alın.',
     reqN: '{n} istek', condition: 'Koşul', avgTime: 'Ortalama süre', median: 'Medyan', transferred: 'Aktarılan',
     d1: 'Her istekte yeni TCP + TLS bağlantısı açmak ile tek bağlantıyı açık tutmak (HTTP keep-alive).', d2: 'Aynı yanıtın gzip ile sıkıştırılmış ve sıkıştırılmamış aktarımı (100 kayıt).',
@@ -580,7 +581,7 @@ const I18N = {
     compare: 'Ağların karşılaştırması', metric: 'Ölçüt', cmpNew: 'Yeni bağlantı (ort.)', cmpKeep: 'Açık bağlantı (ort.)', cmpGzip: 'gzip (ort.)', cmpPlain: 'Sıkıştırmasız (ort.)', cmpAll: 'Tüm alanlar (ort.)', cmpR2: 'Model R²',
   },
   en: {
-    appTitle: 'Academic Reference Index', search: 'Search', searchPh: 'Type an academic’s name (e.g. Remzi Başar)',
+    appTitle: 'Academic Reference Index', search: 'Search', searchPh: 'Academic’s name or ORCID (e.g. Remzi Başar, 0000-0002-1114-825X)',
     viewRefs: 'Reference analysis', viewNet: 'Network analysis',
     gSearch: 'Search options', period: 'Period', p90: 'Last 3 months', p180: 'Last 6 months', p365: 'Last year', p730: 'Last 2 years', p1825: 'Last 5 years', p3650: 'Last 10 years',
     dataSources: 'Data sources', backup: '(fallback)',
@@ -612,7 +613,7 @@ const I18N = {
     startTest: 'Start test', retest: 'Run again', measuring: 'Measuring…', sending10: 'Sending 10 requests…', experiments: 'Network experiments',
     citeStyle: 'Citation style', apa: 'APA 7th edition', bibList: 'My bibliography',
     bibEmpty: 'No references added yet. Use the "Add to bibliography" button in the reference list.',
-    copyAll: 'Copy all', exportBib: 'Export as .bib', exportTxt: 'Export as .txt', clearBib: 'Clear list', remove: 'Remove from list',
+    copyAll: 'Copy all', exportBib: 'Export as .bib', exportTxt: 'Export as .txt', exportCsv: 'Export as .csv (Excel)', clearBib: 'Clear list', remove: 'Remove from list',
     inText: 'In-text', inTextTitle: 'In-text citation: (Surname, Year). Add the page number yourself, e.g. (Akçay, 2015: 23)',
     exportPdfNames: 'Reference PDF file names (.txt)', exportPdfNamesTitle: 'Suggested "Surname_Year" names for the PDF files in the reference folder',
     addToBib: 'Add to bibliography', inBib: 'In list ✓', copied: 'Copied', copiedN: '{n} references copied to clipboard', addedN: '{n} references added to the list', bibCleared: 'List cleared',
@@ -656,19 +657,19 @@ const I18N = {
     unverified: 'Unverified references ({n})', inWorks: '(in {n} works)',
     nReq: 'HTTP requests', nTotal: 'total network time', nAvg: 'average request time', nKb: 'transferred (decoded: {kb})', nAnom: 'anomalously slow requests (AI)',
     nSlow: 'Slowest request {ms}. gzip compression reduced the transferred data by {p}. ', nErr: '{n} requests returned an error (429/5xx), {r} were retried. ', nNoErr: 'No errors or retries. ',
-    nModel: 'Expected times come from the response-time model trained with deney.py; requests much slower than expected are flagged.', nNoModel: 'Run deney.py (deney.bat) first to train the response-time model for anomaly detection.',
+    nModel: 'Expected times come from the response-time model trained with deney.py (OpenAlex requests only). The overall network speed is calibrated on this search\'s own requests; requests clearly slower than similar ones are flagged.', nNoModel: 'Network model file (model/ag_modeli.json) not found. The app downloads it on first start; you can also retrain it on your own network with deney.bat.',
     anomalous: 'anomalous',
     phDns: 'DNS lookup', phTcp: 'TCP connect', phTun: 'Proxy tunnel', phTls: 'TLS handshake', phTtfb: 'First byte (TTFB)', phDl: 'Download', phTotal: 'Total',
     proxyWarn: 'A proxy server is configured on this computer. DNS and TCP times belong to the proxy.', phasesTitle: 'Stages of a request (mean of {n} measurements)',
     newConn: 'New connection', keepAlive: 'Persistent (keep-alive)', stage: 'Stage', speedup: 'Keeping the connection open made a request {x}× faster: DNS, TCP and TLS are not repeated for every request.',
     osiTitle: 'Measurements by OSI layer', layer: 'Layer', protocol: 'Protocol', measure: 'Measurement',
     osi7: '7 - Application', osi6: '6 - Presentation', osi5: '5 - Session', osi4: '4 - Transport', osi3: '3 - Network', osi21: '2-1 - Data link / Physical',
-    osi7m: 'Status code {s}; time to first byte (TTFB) {t}', osi6p: '{tls} encryption, {enc} compression, UTF-8', osi6m: '{a} bytes transferred, {b} bytes decoded (compression {p})',
+    osi7m: 'Status code {s}; time to first byte (TTFB) {t}; DNS lookup {d}{v}', osi7p: 'GET, JSON; DNS (name resolution)', osi3p: 'addressing and routing', osi6p: '{tls} encryption, {enc} compression, UTF-8', osi6m: '{a} bytes transferred, {b} bytes decoded (compression {p})',
     osi5p: 'TLS session, HTTP keep-alive', osi5m: 'TLS handshake {t}; new connection opened', osi4p: 'TCP, destination port 443', osi4m: 'TCP three-way handshake {t}{v}; body download {d}',
-    osi3m: 'DNS lookup {t}; connected to {ip}{v}', osi21m: 'Not measurable from software; included in the times above', viaProxy: ' (via proxy)',
+    osi3m: 'Connected to {ip}{v} (address returned by DNS)', osi21m: 'Not measurable from software; included in the times above', viaProxy: ' (via proxy)',
     connInfo: 'Connection: {h}, {tls} ({c}), {ipv} {ip}:{port}, local port {lp}.', netFail: 'Network test failed: {m}',
     noExp: 'No experiment results yet. To run the experiments, double-click <b>deney.bat</b> in the project folder or run:',
-    noExpNote: 'About 350 requests are sent; it takes a few minutes. Run it with different labels on different networks (home Wi-Fi, campus network, phone hotspot) to compare them. Reload this page when finished.',
+    noExpNote: 'About 510 requests are sent; it takes a few minutes. Run it with different labels on different networks (home Wi-Fi, campus network, phone hotspot) to compare them. Reload this page when finished.',
     runInfo: '{os} · Python {py} · {h}, {tls}, {ipv} · {r} repetitions · took {s} s', runProxy: 'These measurements were made through a proxy server; for the report, measure on your own computer without a proxy.',
     reqN: '{n} requests', condition: 'Condition', avgTime: 'Mean time', median: 'Median', transferred: 'Transferred',
     d1: 'Opening a new TCP + TLS connection for each request vs keeping one connection open (HTTP keep-alive).', d2: 'The same response transferred with gzip compression and uncompressed (100 records).',
@@ -890,6 +891,11 @@ async function searchAuthor() {
   const params = new URLSearchParams({ name });
   if ($('filterCountry').value) params.append('country', $('filterCountry').value);
   if ($('filterInstitution').value) params.append('institution_id', $('filterInstitution').value);
+  else if ($('filterCity').value) {
+    // Şehir seçili, kurum seçili değil: o şehirdeki kurumların hepsiyle (en büyük 50) ara
+    const ids = allInstitutions.filter(i => (i.city || 'Diğer') === $('filterCity').value).slice(0, 50).map(i => i.id);
+    if (ids.length) params.append('institution_id', ids.join('|'));
+  }
   try {
     const res = await fetch(`/api/search?${params}`);
     const data = await res.json();
@@ -923,7 +929,7 @@ function renderCandidates(authors, silent) {
     <tr class="merge"><td colspan="3"><div style="display:flex;gap:14px;align-items:center;justify-content:space-between">
       <span>${t('mergeNote', { name: escHtml(a.name), n: mergedCandidates[firstOf[i]].merged })}</span>
       <button class="btn" onclick="loadReferences(mergedCandidates[${firstOf[i]}])">${t('mergeBtn')}</button></div></td></tr>` : '') + `
-    <tr><td><div class="nm">${escHtml(a.name)}</div><div class="in">${escHtml(a.institution)}${a.country ? ' · ' + escHtml(a.country) : ''} · <span class="mono">${escHtml(a.id)}</span></div></td>
+    <tr><td><div class="nm">${escHtml(a.name)}</div><div class="in">${escHtml(a.institution)}${a.country ? ' · ' + escHtml(a.country) : ''} · <span class="mono">${escHtml(a.id)}</span>${a.orcid ? ` · <a class="mono" href="${escHtml(a.orcid)}" target="_blank" rel="noopener">ORCID ${escHtml(a.orcid.replace('https://orcid.org/', ''))}</a>` : ''}</div></td>
       <td class="fg">${t('worksN', { n: fmt(a.works_count) })}<br>${t('citesN', { n: fmt(a.cited_by_count) })}</td>
       <td class="ac"><button class="btn-line" onclick="loadReferences(candidates[${i}])">${t('select')}</button></td></tr>`).join('');
   if (!silent) show('candidatesSection', true);  // dil değişiminde görünürlük korunur
@@ -1449,6 +1455,16 @@ function orderedBib() {
   const key = r => (realAuthors(r).length ? nameParts(realAuthors(r)[0]).last : r.title || '').toLocaleLowerCase(LOC());
   return bib.slice().sort((a, b) => key(a).localeCompare(key(b), LOC()) || (a.year || 0) - (b.year || 0));
 }
+// Excel'de Türkçe karakterlerin doğru açılması için UTF-8 BOM ve ';' ayırıcı kullanılır
+function bibCsv() {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const head = lang === 'tr'
+    ? ['Yazarlar', 'Yıl', 'Başlık', 'Dergi / kaynak', 'Cilt', 'Sayı', 'Sayfa', 'DOI', 'Tür', 'OpenAlex', 'APA 7']
+    : ['Authors', 'Year', 'Title', 'Journal / source', 'Volume', 'Issue', 'Pages', 'DOI', 'Type', 'OpenAlex', 'APA 7'];
+  const rows = orderedBib().map(r => [(r.authors || []).join('; '), r.year, r.title, r.journal, r.volume, r.issue, r.pages,
+    (r.doi || '').replace('https://doi.org/', ''), r.type, r.id ? 'https://openalex.org/' + r.id : '', citeAPA(r)]);
+  return '\ufeff' + [head].concat(rows).map(x => x.map(q).join(';')).join('\r\n');
+}
 function bibText(style) {
   const list = orderedBib();
   if (style === 'bibtex') return list.map(citeBibTeX).join('\n\n');
@@ -1472,6 +1488,7 @@ function exportBib(kind) {
   if (!bib.length) return;
   const name = (lang === 'tr' ? 'kaynakca' : 'bibliography');
   if (kind === 'bib') download(name + '.bib', bibText('bibtex'), 'application/x-bibtex;charset=utf-8');
+  else if (kind === 'csv') download(name + '.csv', bibCsv(), 'text/csv;charset=utf-8');
   else download(name + '.txt', bibText(citeStyle), 'text/plain;charset=utf-8');
 }
 
@@ -1539,11 +1556,11 @@ async function runNetTest() {
 function osiRows(o) {
   const ratio = o.acilmis_bayt ? o.aktarilan_bayt / o.acilmis_bayt : 1, v = o.vekil ? t('viaProxy') : '';
   return [
-    [t('osi7'), `${o.http_surumu} GET, JSON`, t('osi7m', { s: o.durum, t: ms(o.ttfb_ms) })],
+    [t('osi7'), `${o.http_surumu} ${t('osi7p')}`, t('osi7m', { s: o.durum, t: ms(o.ttfb_ms), d: ms(o.dns_ms), v })],
     [t('osi6'), t('osi6p', { tls: o.tls_surumu || 'TLS', enc: o.icerik_kodlama }), t('osi6m', { a: fmt(o.aktarilan_bayt), b: fmt(o.acilmis_bayt), p: pct(1 - ratio) })],
     [t('osi5'), t('osi5p'), t('osi5m', { t: ms(o.tls_ms) })],
     [t('osi4'), t('osi4p'), t('osi4m', { t: ms(o.tcp_ms), v, d: ms(o.indirme_ms) })],
-    [t('osi3'), `${o.ip_surumu || 'IP'}, DNS`, t('osi3m', { t: ms(o.dns_ms), ip: o.uzak_ip || '?', v })],
+    [t('osi3'), `${o.ip_surumu || 'IP'} ${t('osi3p')}`, t('osi3m', { ip: o.uzak_ip || '?', v })],
     [t('osi21'), 'Ethernet / Wi-Fi', t('osi21m')],
   ];
 }

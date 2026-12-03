@@ -32,6 +32,7 @@ from datetime import datetime
 os.environ.setdefault("NO_BROWSER", "1")
 from app import app, client  # noqa: E402  (uygulamanın kendi kodu kullanılır)
 from openalex_client import days_ago  # noqa: E402
+from veri_kaynaklari import _ayni_eser  # noqa: E402
 
 KLASOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "veri")
 
@@ -113,6 +114,49 @@ def uc_durumlar() -> list:
     return secilen
 
 
+def ornek_sec(kurum: str = "I54001450", tohum: int = 42, en_az_eser: int = 3, en_az_kaynak: int = 50) -> list:
+    """Rapordaki örnek tablo için üç akademisyeni KURALLA seçer (tekrar üretilebilir):
+    1) seçilen kurumdan (varsayılan Düzce Üniversitesi), 2) Türkiye'deki başka bir kurumdan,
+    3) Türkiye dışından. Her grupta son 1 yılın yayınlarından rastgele (tohum) örneklem alınır ve
+    sırayla bakılan yazarlardan son 1 yılda en az 'en_az_eser' yayını ve en az 'en_az_kaynak'
+    kaynağı (OpenAlex'te) olan ilk yazar seçilir. Kurum ya da veri yayıncısı profilleri elenir."""
+    gruplar = [
+        ("Düzce Üniversitesi", f"authorships.institutions.id:{kurum}"),
+        ("Türkiye (başka kurum)", f"authorships.institutions.country_code:TR,authorships.institutions.id:!{kurum}"),
+        ("Dünya (Türkiye dışı)", "authorships.institutions.country_code:!TR,has_references:true"),
+    ]
+    secilen = []
+    for grup, filtre in gruplar:
+        veri = client._get("works", {"filter": f"{filtre},from_publication_date:{days_ago(365)},type:article",
+                                     "sample": 100, "seed": tohum, "per_page": 100, "select": "id,authorships"})
+        adaylar = []
+        for w in veri.get("results", []):
+            for a in w.get("authorships") or []:
+                yazar = a.get("author") or {}
+                kurumlar = [i.get("id") or "" for i in a.get("institutions") or []]
+                ulkeler = [i.get("country_code") for i in a.get("institutions") or []]
+                if not yazar.get("id"):
+                    continue
+                if grup.startswith("Düzce") and not any(k.endswith(kurum) for k in kurumlar):
+                    continue
+                if grup.startswith("Türkiye") and ("TR" not in ulkeler or any(k.endswith(kurum) for k in kurumlar)):
+                    continue
+                if grup.startswith("Dünya") and (not ulkeler or "TR" in ulkeler):
+                    continue
+                adaylar.append((yazar["id"].replace("https://openalex.org/", ""), yazar.get("display_name") or ""))
+        adaylar = sorted(set(adaylar))
+        random.Random(tohum).shuffle(adaylar)
+        for aid, ad in adaylar:
+            eserler = client.get_author_works(aid, days_ago(365), max_items=200)
+            kaynak = len({r for w in eserler for r in (w.get("referenced_works") or [])})
+            veri_seti = sum(1 for w in eserler if w.get("type") in ("dataset", "other"))
+            if en_az_eser <= len(eserler) < 200 and kaynak >= en_az_kaynak and veri_seti == 0:
+                secilen.append((aid, f"{ad} [{grup}]"))
+                print(f"  {grup}: {ad} ({aid}) - {len(eserler)} yayın, OpenAlex'te {kaynak} kaynak")
+                break
+    return secilen
+
+
 def kontrol_et(test, aid: str, ad: str) -> dict:
     satir = {"author_id": aid, "ad": ad}
     t0 = time.time()
@@ -132,8 +176,20 @@ def kontrol_et(test, aid: str, ad: str) -> dict:
     # --- Bütünlük kontrolleri
     idler = Counter(r["id"] for r in refs)
     doiler = Counter(r["doi"].lower() for r in refs if r.get("doi"))
-    basliklar = Counter((baslik_anahtari(r.get("title")), r.get("year")) for r in refs
-                        if len(baslik_anahtari(r.get("title"))) > 15)
+    # Başlık tekrarı: aynı başlıklı kayıtlar ancak AYNI ESER ise (yıl farkı ≤ 1 ve ortak yazar soyadı;
+    # uygulamanın kendi kuralı) tekrar sayılır. Farklı yazarların aynı başlıklı makaleleri tekrar değildir.
+    gruplar = {}
+    for r in refs:
+        anahtar = baslik_anahtari(r.get("title"))
+        if len(anahtar) > 15:
+            gruplar.setdefault(anahtar, []).append(r)
+    tekrar_baslik, ayni_baslik_farkli = 0, 0
+    for grup in gruplar.values():
+        for i, r in enumerate(grup[1:], 1):
+            if any(_ayni_eser(r, o) for o in grup[:i]):
+                tekrar_baslik += 1
+            else:
+                ayni_baslik_farkli += 1
     satir.update({
         "eser": eser,
         "eser_kaynakcasiz": sum(1 for w in d.get("works") or [] if not w.get("ref_count")),
@@ -141,8 +197,11 @@ def kontrol_et(test, aid: str, ad: str) -> dict:
         "toplam_atif": st.get("total_ref_ids", 0),
         "tekrar_id": sum(n - 1 for n in idler.values() if n > 1),
         "tekrar_doi": sum(n - 1 for n in doiler.values() if n > 1),
-        "tekrar_baslik": sum(n - 1 for n in basliklar.values() if n > 1),
+        "tekrar_baslik": tekrar_baslik,
+        "ayni_baslik_farkli_eser": ayni_baslik_farkli,
         "kullanim_tasmasi": sum(1 for r in refs if (r.get("used_in") or 0) > eser),
+        # Sayılan ama ayrıntısı getirilemediği için listede görünmeyen kaynak (sınır aşılmadıysa 0 olmalı)
+        "listelenmeyen": 0 if st.get("capped") else max(0, st.get("unique_refs", 0) - len(refs)),
         "toplam_tutarli": int(st.get("total_ref_ids", 0) == sum(w.get("ref_count", 0) for w in d.get("works") or [])),
     })
     # --- Veri kalitesi
@@ -176,12 +235,17 @@ def main():
     ayrac.add_argument("--kurum", default="I54001450", help="OpenAlex kurum kimliği (varsayılan: Düzce Üniversitesi)")
     ayrac.add_argument("--sayi", type=int, default=40, help="kontrol edilecek akademisyen sayısı")
     ayrac.add_argument("--tohum", type=int, default=7, help="dünya örneklemi için rastgelelik tohumu (farklı kişiler için değiştirin)")
-    ayrac.add_argument("--kapsam", choices=["kurum", "dunya"], default="kurum",
-                       help="kurum: tek kurumdan; dunya: tüm OpenAlex'ten rastgele + uç durumlar")
+    ayrac.add_argument("--kapsam", choices=["kurum", "dunya", "ornek"], default="kurum",
+                       help="kurum: tek kurumdan; dunya: tüm OpenAlex'ten rastgele + uç durumlar; "
+                            "ornek: --yazarlar ile verilenler, verilmezse kuralla seçilen 3 örnek (Düzce, Türkiye, dünya)")
+    ayrac.add_argument("--yazarlar", default="", help='ornek kapsamı için "A123:Ad Soyad,A456:Ad Soyad" biçiminde liste')
     arg = ayrac.parse_args()
 
     os.makedirs(KLASOR, exist_ok=True)
-    if arg.kapsam == "dunya":
+    if arg.kapsam == "ornek":
+        secilen = ([tuple(x.split(":", 1)) if ":" in x else (x, x) for x in arg.yazarlar.split(",") if x.strip()]
+                   or ornek_sec(arg.kurum))
+    elif arg.kapsam == "dunya":
         secilen = dunyadan_sec(arg.sayi, arg.tohum) + uc_durumlar()
     else:
         secilen = akademisyen_sec(arg.kurum, arg.sayi)
@@ -218,6 +282,8 @@ def main():
         "ortalama_sure_sn": ort("sure_sn", ok), "en_uzun_sure_sn": max((s["sure_sn"] for s in ok), default=None),
         "tekrar_toplam": sum(s["tekrar_id"] + s["tekrar_doi"] + s["tekrar_baslik"] for s in ok),
         "kullanim_tasmasi_toplam": sum(s["kullanim_tasmasi"] for s in ok),
+        "listelenmeyen_toplam": sum(s["listelenmeyen"] for s in ok),
+        "ayni_baslik_farkli_eser_toplam": sum(s["ayni_baslik_farkli_eser"] for s in ok),
         "tutarsiz_toplam": sum(1 for s in eserli if not s["toplam_tutarli"]),
         "toplam_kaynak": sum(s["birlesik_kaynak"] for s in kaynakli),
         "toplam_eklenen": sum(s.get("eklenen", 0) for s in kaynakli),

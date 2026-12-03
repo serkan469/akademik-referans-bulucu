@@ -6,7 +6,7 @@ if not exist ".venv\Scripts\python.exe" (
   pause
   exit /b 1
 )
-echo Ag deneyleri OpenAlex'e yaklasik 350 istek gonderir ve birkac dakika surer.
+echo Ag deneyleri OpenAlex'e yaklasik 510 istek gonderir ve birkac dakika surer.
 echo Olcum yaptiginiz agin adini yazin (ornek: ev-wifi, okul, hotspot).
 set /p ETIKET=Ag adi: 
 if "%ETIKET%"=="" set ETIKET=ag

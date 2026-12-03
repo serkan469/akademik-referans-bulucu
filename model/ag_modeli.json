@@ -1,0 +1,29 @@
+{
+  "algoritma": "Çoklu doğrusal regresyon (en küçük kareler) + sağlam z-skoru ile anomali tespiti",
+  "ozellikler": [
+    "sabit",
+    "aktarilan_kb",
+    "yeni_baglanti",
+    "acilmis_kb"
+  ],
+  "katsayilar": [
+    191.5304,
+    6.4448,
+    455.5999,
+    -0.729
+  ],
+  "artik_medyan": -35.027,
+  "artik_mad": 30.916,
+  "z_esigi": 3.5,
+  "egitim_n": 406,
+  "test_n": 102,
+  "r2": 0.168,
+  "mae_ms": 128.5,
+  "taban_mae_ms": 182.7,
+  "anomali_sayisi": 42,
+  "anomali_orani": 0.0827,
+  "tarih": "2026-12-03 11:08",
+  "etiket": "bulut-vekil",
+  "vekil": true,
+  "veri": "olcumler_bulut-vekil_20261203_1108.csv"
+}

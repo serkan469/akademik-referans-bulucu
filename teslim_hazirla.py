@@ -32,9 +32,9 @@ KOD_DOSYALARI = [
     "app.py", "openalex_client.py", "veri_kaynaklari.py", "yz_analiz.py", "ag_olcum.py",
     "egit.py", "deney.py", "toplu_kontrol.py", "teslim_hazirla.py",
     "requirements.txt", "README.md", ".gitignore",
-    "baslat.bat", "baslat.sh", "egit.bat", "deney.bat",
+    "baslat.bat", "baslat.sh", "egit.bat", "deney.bat", "test.bat",
 ]
-KOD_KLASORLERI = ["templates"]
+KOD_KLASORLERI = ["templates", "tests"]
 # Veri-Analiz klasörüne kopyalanacak sonuç dosyaları
 ANALIZ_UZANTILARI = (".json", ".csv")
 
@@ -79,8 +79,9 @@ def main():
         f.write("Yerel yapay zekâ modelleri teslim klasörüne konmamıştır (kılavuz gereği).\n"
                 f"İndirme linki: {MODEL_LINKI}\n\n"
                 "Uygulama (baslat.bat) ilk açılışta modelleri bu adresten otomatik indirir.\n"
-                "Elle indirmek için ana_alan_modeli.json, alan_modeli.json ve egitim_raporu.json\n"
-                "dosyalarını bu klasöre koymanız yeterlidir.\n")
+                "Elle indirmek için ana_alan_modeli.json, alan_modeli.json, egitim_raporu.json ve\n"
+                "ag_modeli.json dosyalarını bu klasöre koymanız yeterlidir.\n"
+                "")
 
     analiz = os.path.join(kok, "Veri-Analiz")
     kopyalanan = []
